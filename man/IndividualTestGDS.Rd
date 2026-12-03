@@ -12,10 +12,11 @@ IndividualTestGDS(
   chr,
   rs_channel = NULL,
   QC_label = "annotation/filter",
-  variant_type = c("variant", "SNV", "Indel"),
+  variant_type = c("SNV", "Indel", "variant"),
   use_SPA = NULL,
   SPA_filter = TRUE,
   SPA_filter_cutoff = 0.05,
+  extend_CGF = FALSE,
   geno_missing_cutoff = 1,
   geno_missing_imputation = c("mean", "minor"),
   min_mac_cutoff = NULL,
@@ -37,12 +38,13 @@ individual variant to be analyzed using score test.}
 
 \item{chr}{a numeric value representing the chromosome.}
 
-\item{rs_channel}{channel name of the rsID in the aGDS file. Can be NULL.}
+\item{rs_channel}{channel name of the rsID in the aGDS file. Can be NULL
+(then the rsID column of the output is NA).}
 
 \item{QC_label}{channel name of the QC label in the aGDS file (default = "annotation/filter").}
 
 \item{variant_type}{type of variant included in the analysis. Choices include
-"variant", "SNV", or "Indel" (default = "variant").}
+"variant", "SNV", or "Indel" (default = "SNV").}
 
 \item{use_SPA}{a logical value indicating whether to use SaddlePoint
 Approximation (SPA) in the analysis. Highly recommended for imbalanced
@@ -54,6 +56,12 @@ threshold (default = TRUE).}
 
 \item{SPA_filter_cutoff}{A numeric value specifying the threshold for recalculating
 P-values using the SPA method (default = 0.05).}
+
+\item{extend_CGF}{a logical value indicating whether to extend the empirical cumulant
+generating function (CGF) beyond its pre-computed range when the SPA root search fails,
+which can happen for extremely rare variants. If FALSE, such variants stop the analysis
+with an error (default = FALSE). If TRUE, they receive a p-value, but single-variant results
+of extremely rare variants may be false positives and should be interpreted with caution.}
 
 \item{geno_missing_cutoff}{a numeric value specifying the cutoff for missing rates.
 Variants with a missing rate higher than this cutoff are excluded (default = 1,

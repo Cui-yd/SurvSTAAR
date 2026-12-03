@@ -1,9 +1,9 @@
 Package: SurvSTAAR
 Type: Package
 Title: SurvSTAAR for Analyzing Whole-Genome/Whole-Exome Sequencing Data in Time-to-Event Studies
-Version: 0.1.1
+Version: 0.1.2
 Author: Yidan Cui
-Maintainer: Yidan Cui <amber_cui@sjtu.edu.cn>
+Maintainer: Yidan Cui <yidan.cui@utoronto.ca>
 Description: An R package for performing SurvSTAAR in analyzing whole-genome/whole-exome sequencing data in time-to-event studies.
 License: GPL (>= 3)
 Encoding: UTF-8

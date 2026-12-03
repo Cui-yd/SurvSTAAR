@@ -1,10 +1,10 @@
-coding_incl_ptv <- function(gene_name, genofile, objNull, genes_info, variant_type = NULL,
+coding_incl_ptv <- function(gene_name, genofile, objNull, genes_info, variant_type = c("SNV","Indel","variant"),
                             rare_maf_cutoff = 0.01, rare_num_cutoff = 2,
                             geno_missing_cutoff = 1, geno_missing_imputation = c("mean","minor"),
                             min_maf_cutoff = 0, combine_ultra_rare = TRUE, ultra_rare_mac_cutoff = 20,
                             QC_label = "annotation/filter", Annotation_dir = "annotation/info/FunctionalAnnotation",
                             Annotation_name_catalog, Use_annotation_weights = TRUE, Annotation_name = NULL,
-                            use_SPA = NULL, SPA_filter = TRUE, SPA_filter_cutoff = 0.05,
+                            use_SPA = NULL, SPA_filter = TRUE, SPA_filter_cutoff = 0.05, extend_CGF = FALSE,
                             rm_long = TRUE, rm_long_cutoff = 3000, verbose = FALSE) {
 
   ## individuals
@@ -172,7 +172,7 @@ coding_incl_ptv <- function(gene_name, genofile, objNull, genes_info, variant_ty
     } else {
       result.plof_ds = try(SurvSTAAR(Geno, MAF, MAC, objNull, annotation_phred = Anno.Int.PHRED.sub.category,
                                      rare_maf_cutoff, rare_num_cutoff, combine_ultra_rare, ultra_rare_mac_cutoff,
-                                     use_SPA, SPA_filter, SPA_filter_cutoff, verbose), silent = FALSE)
+                                     use_SPA, SPA_filter, SPA_filter_cutoff, extend_CGF = extend_CGF, verbose), silent = FALSE)
 
       if (inherits(result.plof_ds, "try-error")) {
         result.plof_ds = list("SurvSTAAR_O" = NA)
@@ -259,7 +259,7 @@ coding_incl_ptv <- function(gene_name, genofile, objNull, genes_info, variant_ty
     } else {
       result.ptv_ds = try(SurvSTAAR(Geno, MAF, MAC, objNull, annotation_phred = Anno.Int.PHRED.sub.category,
                                     rare_maf_cutoff, rare_num_cutoff, combine_ultra_rare, ultra_rare_mac_cutoff,
-                                    use_SPA, SPA_filter, SPA_filter_cutoff, verbose), silent = FALSE)
+                                    use_SPA, SPA_filter, SPA_filter_cutoff, extend_CGF = extend_CGF, verbose), silent = FALSE)
 
       if (inherits(result.ptv_ds, "try-error")) {
         result.ptv_ds = list("SurvSTAAR_O" = NA)
@@ -330,7 +330,7 @@ coding_incl_ptv <- function(gene_name, genofile, objNull, genes_info, variant_ty
     } else {
       result.plof = try(SurvSTAAR(Geno, MAF, MAC, objNull, annotation_phred = Anno.Int.PHRED.sub.category,
                                   rare_maf_cutoff, rare_num_cutoff, combine_ultra_rare, ultra_rare_mac_cutoff,
-                                  use_SPA, SPA_filter, SPA_filter_cutoff, verbose), silent = FALSE)
+                                  use_SPA, SPA_filter, SPA_filter_cutoff, extend_CGF = extend_CGF, verbose), silent = FALSE)
 
       if (inherits(result.plof, "try-error")) {
         result.plof = list("SurvSTAAR_O" = NA)
@@ -417,7 +417,7 @@ coding_incl_ptv <- function(gene_name, genofile, objNull, genes_info, variant_ty
     } else {
       result.ptv = try(SurvSTAAR(Geno, MAF, MAC, objNull, annotation_phred = Anno.Int.PHRED.sub.category,
                                  rare_maf_cutoff, rare_num_cutoff, combine_ultra_rare, ultra_rare_mac_cutoff,
-                                 use_SPA, SPA_filter, SPA_filter_cutoff, verbose), silent = FALSE)
+                                 use_SPA, SPA_filter, SPA_filter_cutoff, extend_CGF = extend_CGF, verbose), silent = FALSE)
 
       if (inherits(result.ptv, "try-error")) {
         result.ptv = list("SurvSTAAR_O" = NA)
@@ -488,7 +488,7 @@ coding_incl_ptv <- function(gene_name, genofile, objNull, genes_info, variant_ty
     } else {
       result.synonymous = try(SurvSTAAR(Geno, MAF, MAC, objNull, annotation_phred = Anno.Int.PHRED.sub.category,
                                         rare_maf_cutoff, rare_num_cutoff, combine_ultra_rare, ultra_rare_mac_cutoff,
-                                        use_SPA, SPA_filter, SPA_filter_cutoff, verbose), silent = FALSE)
+                                        use_SPA, SPA_filter, SPA_filter_cutoff, extend_CGF = extend_CGF, verbose), silent = FALSE)
 
       if (inherits(result.synonymous, "try-error")) {
         result.synonymous = list("SurvSTAAR_O" = NA)
@@ -559,7 +559,7 @@ coding_incl_ptv <- function(gene_name, genofile, objNull, genes_info, variant_ty
     } else {
       result.missense = try(SurvSTAAR(Geno, MAF, MAC, objNull, annotation_phred = Anno.Int.PHRED.sub.category,
                                       rare_maf_cutoff, rare_num_cutoff, combine_ultra_rare, ultra_rare_mac_cutoff,
-                                      use_SPA, SPA_filter, SPA_filter_cutoff, verbose), silent = FALSE)
+                                      use_SPA, SPA_filter, SPA_filter_cutoff, extend_CGF = extend_CGF, verbose), silent = FALSE)
 
       if (inherits(result.missense, "try-error")) {
         result.missense = list("SurvSTAAR_O" = NA)
@@ -630,7 +630,7 @@ coding_incl_ptv <- function(gene_name, genofile, objNull, genes_info, variant_ty
     } else {
       result.dmissense = try(SurvSTAAR(Geno, MAF, MAC, objNull, annotation_phred = Anno.Int.PHRED.sub.category,
                                        rare_maf_cutoff, rare_num_cutoff, combine_ultra_rare, ultra_rare_mac_cutoff,
-                                       use_SPA, SPA_filter, SPA_filter_cutoff, verbose), silent = FALSE)
+                                       use_SPA, SPA_filter, SPA_filter_cutoff, extend_CGF = extend_CGF, verbose), silent = FALSE)
 
       if (inherits(result.dmissense, "try-error")) {
         result.dmissense = list("SurvSTAAR_O" = NA)

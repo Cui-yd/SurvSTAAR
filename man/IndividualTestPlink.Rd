@@ -14,6 +14,7 @@ IndividualTestPlink(
   use_SPA = NULL,
   SPA_filter = TRUE,
   SPA_filter_cutoff = 0.05,
+  extend_CGF = FALSE,
   geno_missing_cutoff = 1,
   geno_missing_imputation = c("mean", "minor"),
   min_mac_cutoff = NULL,
@@ -26,10 +27,10 @@ IndividualTestPlink(
 \item{objNull}{an object from null model, which is the output of \code{nullModel}.}
 
 \item{start_loc}{starting location (position) of the genetic region for each
-individual variant to be analyzed using score test (default = NULL).}
+individual variant to be analyzed using score test. NULL means no lower limit (default = NULL).}
 
 \item{end_loc}{ending location (position) of the genetic region for each
-individual variant to be analyzed using score test (default = NULL).}
+individual variant to be analyzed using score test. NULL means no upper limit (default = NULL).}
 
 \item{genofile}{a character string specifying the file name of the genotype file.}
 
@@ -47,6 +48,12 @@ threshold (default = TRUE).}
 
 \item{SPA_filter_cutoff}{A numeric value specifying the threshold for recalculating
 P-values using the SPA method (default = 0.05).}
+
+\item{extend_CGF}{a logical value indicating whether to extend the empirical cumulant
+generating function (CGF) beyond its pre-computed range when the SPA root search fails,
+which can happen for extremely rare variants. If FALSE, such variants stop the analysis
+with an error (default = FALSE). If TRUE, they receive a p-value, but single-variant results
+of extremely rare variants may be false positives and should be interpreted with caution.}
 
 \item{geno_missing_cutoff}{a numeric value specifying the cutoff for missing rates.
 Variants with a missing rate higher than this cutoff are excluded (default = 1,

@@ -17,6 +17,7 @@ SurvSTAAR(
   use_SPA = NULL,
   SPA_filter = TRUE,
   SPA_filter_cutoff = 0.05,
+  extend_CGF = FALSE,
   verbose = FALSE
 )
 }
@@ -55,6 +56,13 @@ threshold (default = TRUE).}
 
 \item{SPA_filter_cutoff}{a numeric value specifying the threshold for recalculating
 P-values using the SPA method (default = 0.05).}
+
+\item{extend_CGF}{a logical value indicating whether to extend the empirical cumulant
+generating function (CGF) beyond its pre-computed range when the SPA root search fails for a
+variant or a burden in the set, which can happen when the set contains extremely rare variants.
+If FALSE, the analysis of such a set stops with an error (default = FALSE). If TRUE, a p-value
+is returned, but an extremely rare variant (e.g. the only ultra-rare variant in the set) can then
+dominate the set-based p-value and lead to false positives.}
 
 \item{verbose}{a logical value indicating whether to provides additional detailed
 information or messages during the execution of this function (default = FALSE).}

@@ -4,7 +4,7 @@ downstream <- function(gene_name, genofile, objNull, variant_type=c("SNV","Indel
                        min_maf_cutoff = 0, combine_ultra_rare = TRUE, ultra_rare_mac_cutoff = 20,
                        QC_label = "annotation/filter", Annotation_dir = "annotation/info/FunctionalAnnotation",
                        Annotation_name_catalog, Use_annotation_weights = TRUE, Annotation_name = NULL,
-                       use_SPA = NULL, SPA_filter = TRUE, SPA_filter_cutoff = 0.05,
+                       use_SPA = NULL, SPA_filter = TRUE, SPA_filter_cutoff = 0.05, extend_CGF = FALSE,
                        rm_long = TRUE, rm_long_cutoff = 5000, verbose = FALSE) {
 
   ## individuals
@@ -166,7 +166,7 @@ downstream <- function(gene_name, genofile, objNull, variant_type=c("SNV","Indel
     } else {
       result.downstream = try(SurvSTAAR(Geno, MAF, MAC, objNull, annotation_phred = Anno.Int.PHRED.sub,
                                         rare_maf_cutoff, rare_num_cutoff, combine_ultra_rare, ultra_rare_mac_cutoff,
-                                        use_SPA, SPA_filter, SPA_filter_cutoff, verbose), silent = FALSE)
+                                        use_SPA, SPA_filter, SPA_filter_cutoff, extend_CGF = extend_CGF, verbose), silent = FALSE)
 
       if (inherits(result.downstream, "try-error")) {
         result.downstream = list("SurvSTAAR_O" = NA)

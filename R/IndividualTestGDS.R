@@ -11,10 +11,11 @@
 #' individual variant to be analyzed using score test.
 #' @param genofile an SeqVarGDSClass object of opened annotated GDS (aGDS) file.
 #' @param chr a numeric value representing the chromosome.
-#' @param rs_channel channel name of the rsID in the aGDS file. Can be NULL.
+#' @param rs_channel channel name of the rsID in the aGDS file. Can be NULL
+#' (then the rsID column of the output is NA).
 #' @param QC_label channel name of the QC label in the aGDS file (default = "annotation/filter").
 #' @param variant_type type of variant included in the analysis. Choices include
-#' "variant", "SNV", or "Indel" (default = "variant").
+#' "variant", "SNV", or "Indel" (default = "SNV").
 #' @param use_SPA a logical value indicating whether to use SaddlePoint
 #' Approximation (SPA) in the analysis. Highly recommended for imbalanced
 #' phenotypes (default = TRUE).
@@ -23,6 +24,11 @@
 #' threshold (default = TRUE).
 #' @param SPA_filter_cutoff A numeric value specifying the threshold for recalculating
 #' P-values using the SPA method (default = 0.05).
+#' @param extend_CGF a logical value indicating whether to extend the empirical cumulant
+#' generating function (CGF) beyond its pre-computed range when the SPA root search fails,
+#' which can happen for extremely rare variants. If FALSE, such variants stop the analysis
+#' with an error (default = FALSE). If TRUE, they receive a p-value, but single-variant results
+#' of extremely rare variants may be false positives and should be interpreted with caution.
 #' @param geno_missing_cutoff a numeric value specifying the cutoff for missing rates.
 #' Variants with a missing rate higher than this cutoff are excluded (default = 1,
 #' do not remove any variants).
@@ -56,11 +62,13 @@
 #' @export
 
 IndividualTestGDS = function(objNull, start_loc, end_loc, genofile, chr, rs_channel = NULL,
-                             QC_label="annotation/filter", variant_type = c("variant","SNV","Indel"),
-                             use_SPA = NULL, SPA_filter = TRUE, SPA_filter_cutoff = 0.05,
+                             QC_label="annotation/filter", variant_type = c("SNV","Indel","variant"),
+                             use_SPA = NULL, SPA_filter = TRUE, SPA_filter_cutoff = 0.05, extend_CGF = FALSE,
                              geno_missing_cutoff = 1, geno_missing_imputation = c("mean", "minor"),
                              min_mac_cutoff = NULL, min_maf_cutoff = 0.01,
                              chunk_size = 5e3, verbose = FALSE) {
+
+  variant_type = match.arg(variant_type)
 
   phenotype.id = objNull$use_data$IID
   use_data = objNull$use_data
@@ -104,6 +112,12 @@ IndividualTestGDS = function(objNull, start_loc, end_loc, genofile, chr, rs_chan
   N = nrow(use_data)
   M = length(SNV.id)
 
+  if (M == 0) {
+    warning("No variants passing the QC filter (QC_label, variant_type) are found in [start_loc, end_loc], NULL is returned.")
+    seqResetFilter(genofile)
+    return(NULL)
+  }
+
   N_chunk = ceiling(M / chunk_size)
   if (verbose) print(paste0("There are ", M, " variants, devided into ", N_chunk, " chunks"))
 
@@ -137,12 +151,13 @@ IndividualTestGDS = function(objNull, start_loc, end_loc, genofile, chr, rs_chan
     POS <- as.numeric(seqGetData(genofile, "position"))
     REF <- as.character(seqGetData(genofile, "$ref"))
     ALT <- as.character(seqGetData(genofile, "$alt"))
+    ## keep the rsID column even if rs_channel = NULL, so G_summary always has 5 info columns (used in cbind below)
     if (!is.null(rs_channel)) {
       rsID = as.character(seqGetData(genofile, rs_channel))
-      G_info = data.frame(CHR, POS, REF, ALT, rsID)
     } else {
-      G_info = data.frame(CHR, POS, REF, ALT)
+      rsID = NA_character_
     }
+    G_info = data.frame(CHR, POS, REF, ALT, rsID)
 
     begin = Sys.time()
 
@@ -153,6 +168,13 @@ IndividualTestGDS = function(objNull, start_loc, end_loc, genofile, chr, rs_chan
     G_mat = getGeno$Geno
     G_summary = getGeno$G_summary
     G_maf = G_summary$MAF
+
+    ## skip the chunk if no variant passes the MAF/MAC/missing rate filters (e.g., a small last chunk)
+    if (ncol(G_mat) == 0) {
+      if (verbose) print("No variants pass the MAF/MAC/missing rate filters in this chunk, skipped")
+      seqResetFilter(genofile)
+      next
+    }
 
     if (!all(G_summary$CHR==chr)) {
       warning("chr does not match the chromosome of genofile (the opened aGDS)!")
@@ -168,7 +190,7 @@ IndividualTestGDS = function(objNull, start_loc, end_loc, genofile, chr, rs_chan
     ## SPA for unbalanced phenotype
     if(is.null(use_SPA)) use_SPA = objNull$use_SPA
     begin = Sys.time()
-    indivResult_i = exactScore(objNull = objNull, G_mat = G_mat, use_SPA = use_SPA, SPA_filter = SPA_filter, SPA_filter_cutoff = SPA_filter_cutoff, verbose = verbose)
+    indivResult_i = exactScore(objNull = objNull, G_mat = G_mat, use_SPA = use_SPA, SPA_filter = SPA_filter, SPA_filter_cutoff = SPA_filter_cutoff, extend_CGF = extend_CGF, verbose = verbose)
     indivResult_i = indivResult_i$result
     indivResult_i = cbind(G_summary[,1:5], indivResult_i, G_summary[,6:8])
     exactTestTime = as.numeric(difftime(Sys.time(), begin, units = "secs"))
@@ -183,6 +205,8 @@ IndividualTestGDS = function(objNull, start_loc, end_loc, genofile, chr, rs_chan
   if (verbose) {
     print(paste0("The total elapsed time is ", round(difftime(Sys.time(), begin_loop, units = "hour"), 2), " hours"))
   }
+
+  if (is.null(indivResult)) warning("No variants pass the MAF/MAC/missing rate filters, NULL is returned.")
 
   return(indivResult)
 

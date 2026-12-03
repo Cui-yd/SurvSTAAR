@@ -47,6 +47,12 @@
 #' threshold (default = TRUE).
 #' @param SPA_filter_cutoff a numeric value specifying the threshold for recalculating
 #' P-values using the SPA method (default = 0.05).
+#' @param extend_CGF a logical value indicating whether to extend the empirical cumulant
+#' generating function (CGF) beyond its pre-computed range when the SPA root search fails for a
+#' variant or a burden in the set, which can happen when the set contains extremely rare variants.
+#' If FALSE, the functional category containing such variants is reported as NA (default = FALSE).
+#' If TRUE, a p-value is returned, but an extremely rare variant (e.g. the only ultra-rare variant in
+#' the category) can then dominate the set-based p-value and lead to false positives.
 #' @param rm_long a logical value indicating whether to remove the long masks
 #' during the analysis (default = TRUE).
 #' @param rm_long_cutoff a numeric value specifying the cutoff for the number of
@@ -61,14 +67,16 @@
 #'
 #' @export
 #'
-ncRNA <- function(gene_name, chr, genofile, objNull, variant_type = NULL,
+ncRNA <- function(gene_name, chr, genofile, objNull, variant_type = c("SNV","Indel","variant"),
                   rare_maf_cutoff = 0.01, rare_num_cutoff = 2,
                   geno_missing_cutoff = 1, geno_missing_imputation = c("mean","minor"),
                   min_maf_cutoff = 0, combine_ultra_rare = TRUE, ultra_rare_mac_cutoff = 20,
                   QC_label = "annotation/filter", Annotation_dir = "annotation/info/FunctionalAnnotation",
                   Annotation_name_catalog, Use_annotation_weights = TRUE, Annotation_name = NULL,
-                  use_SPA = NULL, SPA_filter = TRUE, SPA_filter_cutoff = 0.05,
+                  use_SPA = NULL, SPA_filter = TRUE, SPA_filter_cutoff = 0.05, extend_CGF = FALSE,
                   rm_long = TRUE, rm_long_cutoff = 5000, verbose = FALSE){
+
+  variant_type = match.arg(variant_type)
 
   ## individuals
   phenotype.id = objNull$use_data$IID
@@ -224,7 +232,7 @@ ncRNA <- function(gene_name, chr, genofile, objNull, variant_type = NULL,
     } else {
       result.ncRNA = try(SurvSTAAR(Geno, MAF, MAC, objNull, annotation_phred = Anno.Int.PHRED.sub,
                                    rare_maf_cutoff, rare_num_cutoff, combine_ultra_rare, ultra_rare_mac_cutoff,
-                                   use_SPA, SPA_filter, SPA_filter_cutoff, verbose), silent = FALSE)
+                                   use_SPA, SPA_filter, SPA_filter_cutoff, extend_CGF = extend_CGF, verbose), silent = FALSE)
 
       if (inherits(result.ncRNA, "try-error")) {
         result.ncRNA = list("SurvSTAAR_O" = NA)

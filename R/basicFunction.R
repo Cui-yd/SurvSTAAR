@@ -1,4 +1,4 @@
-exactScore = function(objNull = objNull, G_mat = G_mat, use_SPA = FALSE, SPA_filter = TRUE, SPA_filter_cutoff = 0.05, verbose = FALSE) {
+exactScore = function(objNull = objNull, G_mat = G_mat, use_SPA = FALSE, SPA_filter = TRUE, SPA_filter_cutoff = 0.05, extend_CGF = FALSE, verbose = FALSE) {
 
   t_P_mat = objNull$t_P_mat
   W_mat = objNull$W_mat
@@ -55,7 +55,7 @@ exactScore = function(objNull = objNull, G_mat = G_mat, use_SPA = FALSE, SPA_fil
         G_i_Score = G_SPA_Score[i]
         G_i_Var = G_SPA_Var[i]
 
-        pval_i = single_SPA(G_i, G_i_Score, G_i_Var, objNull)
+        pval_i = single_SPA(G_i, G_i_Score, G_i_Var, objNull, extend_CGF = extend_CGF)
 
         result$Pvalue_SPA[SPA_index[i]] = pval_i
       }
@@ -84,7 +84,7 @@ exactScore = function(objNull = objNull, G_mat = G_mat, use_SPA = FALSE, SPA_fil
 
     pvalue_log10 = -log10(result$Pvalue)
     result$pvalue_log10 = pvalue_log10
-    result = result[, c(3:5, 1:3)]
+    result = result[, c(4:5, 1:3)]
     result$Est = Est
     result$Est_se = Est_se
 
@@ -113,6 +113,8 @@ genoMatrixPlink = function(Geno, bim_data = bim_data, markerIndex,
                            geno_missing_cutoff = 1, geno_missing_imputation = c("mean", "minor"),
                            min_mac_cutoff = NULL, min_maf_cutoff = 0.01) {
 
+  geno_missing_imputation = match.arg(geno_missing_imputation)
+
   Geno[Geno == -9 | Geno == 9] = NA
   colnames(Geno) = bim_data$V2[markerIndex]
   Geno_col = ncol(Geno)
@@ -126,7 +128,7 @@ genoMatrixPlink = function(Geno, bim_data = bim_data, markerIndex,
     Geno_p = Geno[, p]
 
     MAF = mean(Geno_p, na.rm = T)/2
-    if (MAF > 0.5) {
+    if (!is.na(MAF) && MAF > 0.5) {
       MAF = 1-MAF
       Geno_p = 2-Geno_p
       Geno[, p] = Geno_p
@@ -152,6 +154,8 @@ genoMatrixPlink = function(Geno, bim_data = bim_data, markerIndex,
       include_index = which(G_summary$missing_rate <= geno_missing_cutoff & G_summary$MAC >= min_mac_cutoff)
     }
   }
+  ## variants with all genotypes missing (MAF = NaN) cannot be tested
+  include_index = include_index[!is.na(G_summary$MAF[include_index])]
 
   Geno = Geno[, include_index, drop = FALSE]
   G_summary = G_summary[include_index, ]
@@ -161,14 +165,14 @@ genoMatrixPlink = function(Geno, bim_data = bim_data, markerIndex,
   ## imputation
   switch (geno_missing_imputation,
           "mean" = {
-            for (p in 1:length(include_index)) {
+            for (p in seq_along(include_index)) {
               na_index = G_na[[p]]
               imput_p = G_summary$MAF[p]*2
               Geno[na_index, p] = imput_p
             }
           },
           "minor" = {
-            for (p in 1:length(include_index)) {
+            for (p in seq_along(include_index)) {
               na_index = G_na[[p]]
               Geno[na_index, p] = 0
             }
@@ -190,6 +194,8 @@ genoMatrixPlink = function(Geno, bim_data = bim_data, markerIndex,
 genoMatrixGDS = function(Geno, G_info, geno_missing_cutoff = 1, geno_missing_imputation = c("mean", "minor"),
                          min_mac_cutoff = NULL, min_maf_cutoff = 0.01) {
 
+  geno_missing_imputation = match.arg(geno_missing_imputation)
+
   Geno_col = ncol(Geno)
   Geno_row = nrow(Geno)
 
@@ -203,7 +209,7 @@ genoMatrixGDS = function(Geno, G_info, geno_missing_cutoff = 1, geno_missing_imp
     AF = mean(Geno_p, na.rm = T)/2
     ALT_AF = 1-AF
     MAF = AF
-    if (MAF > 0.5) {
+    if (!is.na(MAF) && MAF > 0.5) {
       MAF = 1-MAF
       Geno_p = 2-Geno_p
       Geno[, p] = Geno_p
@@ -229,6 +235,8 @@ genoMatrixGDS = function(Geno, G_info, geno_missing_cutoff = 1, geno_missing_imp
       include_index = which(G_summary$missing_rate <= geno_missing_cutoff & G_summary$MAC >= min_mac_cutoff)
     }
   }
+  ## variants with all genotypes missing (MAF = NaN) cannot be tested
+  include_index = include_index[!is.na(G_summary$MAF[include_index])]
 
   Geno = Geno[, include_index, drop = FALSE]
   G_summary = G_summary[include_index, ]
@@ -238,14 +246,14 @@ genoMatrixGDS = function(Geno, G_info, geno_missing_cutoff = 1, geno_missing_imp
   ## imputation
   switch (geno_missing_imputation,
           "mean" = {
-            for (p in 1:length(include_index)) {
+            for (p in seq_along(include_index)) {
               na_index = G_na[[p]]
               imput_p = G_summary$MAF[p]*2
               Geno[na_index, p] = imput_p
             }
           },
           "minor" = {
-            for (p in 1:length(include_index)) {
+            for (p in seq_along(include_index)) {
               na_index = G_na[[p]]
               Geno[na_index, p] = 0
             }
@@ -265,6 +273,8 @@ genoMatrixGDS = function(Geno, G_info, geno_missing_cutoff = 1, geno_missing_imp
 genoFlipRV = function(Geno, geno_missing_imputation = c("mean", "minor"),
                       geno_missing_cutoff = 0.1, min_maf_cutoff = 1e-4, rare_maf_cutoff = 0.01, rare_num_cutoff = 2) {
 
+  geno_missing_imputation = match.arg(geno_missing_imputation)
+
   Geno_col = ncol(Geno)
   Geno_row = nrow(Geno)
 
@@ -276,7 +286,7 @@ genoFlipRV = function(Geno, geno_missing_imputation = c("mean", "minor"),
     Geno_p = Geno[, p]
 
     MAF = mean(Geno_p, na.rm = T)/2
-    if (MAF > 0.5) {
+    if (!is.na(MAF) && MAF > 0.5) {
       MAF = 1-MAF
       Geno_p = 2-Geno_p
       Geno[, p] = Geno_p
@@ -306,14 +316,14 @@ genoFlipRV = function(Geno, geno_missing_imputation = c("mean", "minor"),
   ## imputation
   switch (geno_missing_imputation,
           "mean" = {
-            for (p in 1:length(include_index)) {
+            for (p in seq_along(include_index)) {
               na_index = G_na[[p]]
               imput_p = G_summary$MAF[p]*2
               Geno[na_index, p] = imput_p
             }
           },
           "minor" = {
-            for (p in 1:length(include_index)) {
+            for (p in seq_along(include_index)) {
               na_index = G_na[[p]]
               Geno[na_index, p] = 0
             }
@@ -344,7 +354,7 @@ genoFlip = function(Geno) {
     Geno_p = Geno[, p]
 
     MAF = mean(Geno_p, na.rm = T)/2
-    if (MAF > 0.5) {
+    if (!is.na(MAF) && MAF > 0.5) {
       MAF = 1-MAF
       Geno_p = 2-Geno_p
       Geno[, p] = Geno_p
@@ -427,7 +437,7 @@ argsReshape = function(default_args, args, num_args, log_args) {
 }
 
 
-single_SPA = function(G, Score, Variance, objNull) {
+single_SPA = function(G, Score, Variance, objNull, extend_CGF = FALSE) {
 
   # X_XXinv = objNull$X_XXinv
   # t_X_mat = objNull$t_X_mat
@@ -444,8 +454,8 @@ single_SPA = function(G, Score, Variance, objNull) {
   G2N1 = G_norm
   G2N0 = 0
 
-  pval1 = GetProb_SPA(objNull = objNull, G2N1 = G2N1, G2N0 = G2N0, N1set = N1set, N0 = N0, ztest = abs(Stest), lower.tail = FALSE)
-  pval2 = GetProb_SPA(objNull = objNull, G2N1 = G2N1, G2N0 = G2N0, N1set = N1set, N0 = N0, ztest = -abs(Stest), lower.tail = TRUE)
+  pval1 = GetProb_SPA(objNull = objNull, G2N1 = G2N1, G2N0 = G2N0, N1set = N1set, N0 = N0, ztest = abs(Stest), lower.tail = FALSE, extend_CGF = extend_CGF)
+  pval2 = GetProb_SPA(objNull = objNull, G2N1 = G2N1, G2N0 = G2N0, N1set = N1set, N0 = N0, ztest = -abs(Stest), lower.tail = TRUE, extend_CGF = extend_CGF)
   pval = pval1 + pval2
 
   return(pval)
@@ -493,10 +503,20 @@ CGF4MartingaleRes = function(fit_null = fit_null, range = c(-100,100), length.ou
 
 }
 
-GetProb_SPA = function(objNull = objNull, G2N1 = G2N1, G2N0 = G2N0, N1set = N1set, N0 = N0, ztest = ztest, lower.tail) {
+GetProb_SPA = function(objNull = objNull, G2N1 = G2N1, G2N0 = G2N0, N1set = N1set, N0 = N0, ztest = ztest, lower.tail, extend_CGF = FALSE) {
 
-  out = uniroot(K1_adj, c(-20,20), extendInt = "upX",
-                G2N1=G2N1, G2N0=G2N0, N1set=N1set, N0=N0, ztest=ztest, objNull=objNull)
+  out = tryCatch(uniroot(K1_adj, c(-20,20), extendInt = "upX",
+                         G2N1=G2N1, G2N0=G2N0, N1set=N1set, N0=N0, ztest=ztest, objNull=objNull),
+                 error = function(e) if (extend_CGF) NULL else stop(e))
+
+  ## no root: the empirical CGF is held constant beyond its grid, so for some ultra-rare variants K'(t)
+  ## never reaches ztest. With extend_CGF = TRUE, retry with the CGF extended beyond the grid;
+  ## otherwise (default) the error is raised as before.
+  if (is.null(out)) {
+    objNull = CGF_extend(objNull)
+    out = uniroot(K1_adj, c(-20,20), extendInt = "upX",
+                  G2N1=G2N1, G2N0=G2N0, N1set=N1set, N0=N0, ztest=ztest, objNull=objNull)
+  }
   zeta = out$root
 
   k1 = K_org(zeta, G2N1=G2N1, G2N0=G2N0, N1set=N1set, N0=N0, objNull=objNull)
@@ -552,6 +572,49 @@ K2 = function(t, G2N1, G2N0, N1set, N0, objNull) {
 }
 
 
+
+## Extend the empirical CGF beyond its grid: inside the grid the original K_org_emp, K_1_emp and K_2_emp
+## are kept; outside, the CGF of the same residuals is computed exactly at log-spaced points up to 1e10
+## times the grid edge (beyond that, K is linear with slope K').
+CGF_extend = function(objNull) {
+
+  res_null = objNull$res_null
+  res_max = max(res_null)
+  res_min = min(res_null)
+
+  ## edges of the original grid (max(range) in NullModel)
+  t_grid = environment(objNull$K_1_emp)$x
+  t_lo = min(t_grid)
+  t_hi = max(t_grid)
+  t_tail = c(t_lo * 10^(seq(10, 0, by = -0.05)), t_hi * 10^(seq(0, 10, by = 0.05)))
+  n = length(t_tail)
+
+  ## shift the exponent by its maximum (log-sum-exp) so that exp() cannot overflow for large |t|
+  cumul = t(sapply(t_tail, function(t) {
+    shift = ifelse(t > 0, t*res_max, t*res_min)
+    exp_res = exp(res_null*t - shift)
+    M0 = mean(exp_res)
+    K1 = mean(res_null*exp_res)/M0
+    c(shift + log(M0), K1, mean((res_null-K1)^2*exp_res)/M0)
+  }))
+
+  K_org_tail = approxfun(t_tail, cumul[,1], rule=2)
+  K_1_tail = approxfun(t_tail, cumul[,2], rule=2)
+  K_2_tail = approxfun(t_tail, cumul[,3], rule=2)
+  K_org_grid = objNull$K_org_emp
+  K_1_grid = objNull$K_1_emp
+  K_2_grid = objNull$K_2_emp
+
+  objNull$K_org_emp = function(t) {
+    out = ifelse(t >= t_lo & t <= t_hi, K_org_grid(t), K_org_tail(t))
+    out = ifelse(t > t_tail[n], cumul[n,1] + cumul[n,2]*(t - t_tail[n]), out)
+    ifelse(t < t_tail[1], cumul[1,1] + cumul[1,2]*(t - t_tail[1]), out)
+  }
+  objNull$K_1_emp = function(t) ifelse(t >= t_lo & t <= t_hi, K_1_grid(t), K_1_tail(t))
+  objNull$K_2_emp = function(t) ifelse(t >= t_lo & t <= t_hi, K_2_grid(t), K_2_tail(t))
+
+  return(objNull)
+}
 
 
 ### Following function is sourced from the GitHub repository STAAR (https://github.com/xihaoli/STAAR/blob/master/R/CCT.R)
@@ -613,7 +676,7 @@ CCT <- function(pvals, weights=NULL){
 
 
 
-Burden = function(Geno, Score, Covariance, weight, objNull, use_SPA = NULL, SPA_filter = TRUE, SPA_filter_cutoff = 0.05, verbose = FALSE) {
+Burden = function(Geno, Score, Covariance, weight, objNull, use_SPA = NULL, SPA_filter = TRUE, SPA_filter_cutoff = 0.05, extend_CGF = FALSE, verbose = FALSE) {
 
   if (!inherits(Geno, "matrix") && !inherits(Geno, "Matrix")) stop("genotype is not a matrix!")
 
@@ -640,7 +703,7 @@ Burden = function(Geno, Score, Covariance, weight, objNull, use_SPA = NULL, SPA_
     if (use_SPA && (!SPA_filter || (SPA_filter && pval_k < SPA_filter_cutoff))) {
 
       G_w_k = G_tilde_w[,k,drop = F]
-      pval_k = single_SPA(G_w_k, Score_k, Variance_k, objNull)
+      pval_k = single_SPA(G_w_k, Score_k, Variance_k, objNull, extend_CGF = extend_CGF)
 
     }
 
@@ -656,7 +719,7 @@ Burden = function(Geno, Score, Covariance, weight, objNull, use_SPA = NULL, SPA_
 
 
 ACAT = function(Geno, Score, Covariance, Pvalue, MAC = NULL, weight_A, weight_B,
-                objNull, use_SPA = NULL, SPA_filter = TRUE, SPA_filter_cutoff = 0.05,
+                objNull, use_SPA = NULL, SPA_filter = TRUE, SPA_filter_cutoff = 0.05, extend_CGF = FALSE,
                 combine_ultra_rare = TRUE, ultra_rare_mac_cutoff = 60, verbose = FALSE) {
 
   if (!inherits(Geno, "matrix") && !inherits(Geno, "Matrix")) stop("genotype is not a matrix!")
@@ -697,7 +760,7 @@ ACAT = function(Geno, Score, Covariance, Pvalue, MAC = NULL, weight_A, weight_B,
     if (verbose) print("             All the markers in this gene are ultra rare, apply burden test to replace ACAT test")
 
     weight = weight_B
-    pval_A = Burden(Geno, Score, Covariance, weight, objNull, use_SPA = use_SPA, SPA_filter = SPA_filter, SPA_filter_cutoff = SPA_filter_cutoff, verbose = FALSE)
+    pval_A = Burden(Geno, Score, Covariance, weight, objNull, use_SPA = use_SPA, SPA_filter = SPA_filter, SPA_filter_cutoff = SPA_filter_cutoff, extend_CGF = extend_CGF, verbose = FALSE)
 
   } else {
 
@@ -714,7 +777,7 @@ ACAT = function(Geno, Score, Covariance, Pvalue, MAC = NULL, weight_A, weight_B,
     Covariance_rare = as.matrix(Covariance[ultra_rare_index, ultra_rare_index])
 
     Pval_rare_B = Burden(G_ultra_rare, Score = Score_rare, Covariance = Covariance_rare, weight = weight_B_rare,
-                         objNull, use_SPA = use_SPA, SPA_filter = SPA_filter, SPA_filter_cutoff = SPA_filter_cutoff, verbose = FALSE)
+                         objNull, use_SPA = use_SPA, SPA_filter = SPA_filter, SPA_filter_cutoff = SPA_filter_cutoff, extend_CGF = extend_CGF, verbose = FALSE)
 
 
     for (k in 1:ncol(weight)) {
@@ -740,7 +803,7 @@ ACAT = function(Geno, Score, Covariance, Pvalue, MAC = NULL, weight_A, weight_B,
 
 
 SKAT = function(Geno, Score, Covariance, Pvalue, MAC = NULL, weight_S, weight_B,
-                objNull, use_SPA = NULL, SPA_filter = TRUE, SPA_filter_cutoff = 0.05,
+                objNull, use_SPA = NULL, SPA_filter = TRUE, SPA_filter_cutoff = 0.05, extend_CGF = FALSE,
                 combine_ultra_rare = TRUE, ultra_rare_mac_cutoff = 60, verbose = FALSE) {
 
   if (!inherits(Geno, "matrix") && !inherits(Geno, "Matrix")) stop("genotype is not a matrix!")
@@ -775,7 +838,7 @@ SKAT = function(Geno, Score, Covariance, Pvalue, MAC = NULL, weight_S, weight_B,
         ## if all the variants are ultra-rare, use Burden test ##
 
         pval_S = Burden(Geno = Geno, Score = Score, Covariance = Covariance, weight = weight_B, objNull = objNull,
-                        use_SPA = use_SPA, SPA_filter = SPA_filter, SPA_filter_cutoff = SPA_filter_cutoff, verbose = FALSE)
+                        use_SPA = use_SPA, SPA_filter = SPA_filter, SPA_filter_cutoff = SPA_filter_cutoff, extend_CGF = extend_CGF, verbose = FALSE)
 
       } else {
 
@@ -791,7 +854,7 @@ SKAT = function(Geno, Score, Covariance, Pvalue, MAC = NULL, weight_S, weight_B,
         Covariance_rare = Covariance[ultra_rare_index, ultra_rare_index]
 
         pval_B_rare = Burden(Geno = Geno_rare, Score = Score_rare, Covariance = Covariance_rare, weight = weight_B_rare, objNull = objNull,
-                             use_SPA = use_SPA, SPA_filter = SPA_filter, SPA_filter_cutoff = SPA_filter_cutoff, verbose = FALSE)
+                             use_SPA = use_SPA, SPA_filter = SPA_filter, SPA_filter_cutoff = SPA_filter_cutoff, extend_CGF = extend_CGF, verbose = FALSE)
 
         Pvalue_sub = Pvalue[-ultra_rare_index]
         weight_S_new = rbind(colMeans(weight_S[ultra_rare_index, ]), weight_S[-ultra_rare_index, ])
@@ -913,7 +976,7 @@ SKAT = function(Geno, Score, Covariance, Pvalue, MAC = NULL, weight_S, weight_B,
 
 
 SurvSTAAR_O = function(Geno, objNull, annotation_rank = NULL, MAC = NULL,
-                       use_SPA = NULL, SPA_filter = TRUE, SPA_filter_cutoff = 0.05,
+                       use_SPA = NULL, SPA_filter = TRUE, SPA_filter_cutoff = 0.05, extend_CGF = FALSE,
                        weight_A, weight_B, weight_S,
                        combine_ultra_rare = TRUE, ultra_rare_mac_cutoff = 20, verbose = FALSE) {
 
@@ -927,7 +990,7 @@ SurvSTAAR_O = function(Geno, objNull, annotation_rank = NULL, MAC = NULL,
 
 
   ### individual test
-  single_test = exactScore(objNull = objNull, G_mat = Geno, use_SPA = use_SPA, SPA_filter = SPA_filter, SPA_filter_cutoff = SPA_filter_cutoff, verbose = verbose)
+  single_test = exactScore(objNull = objNull, G_mat = Geno, use_SPA = use_SPA, SPA_filter = SPA_filter, SPA_filter_cutoff = SPA_filter_cutoff, extend_CGF = extend_CGF, verbose = verbose)
   Score = single_test$Score
   Covariance = single_test$Covariance
   if(use_SPA) {
@@ -939,13 +1002,13 @@ SurvSTAAR_O = function(Geno, objNull, annotation_rank = NULL, MAC = NULL,
 
   ### set based test
   if (verbose) print(paste0("SKAT test:   begin at ", Sys.time()))
-  Pvalue_S = SKAT(Geno, Score, Covariance, Pvalue, MAC, weight_S, weight_B, objNull, use_SPA, SPA_filter, SPA_filter_cutoff, combine_ultra_rare, ultra_rare_mac_cutoff, verbose)
+  Pvalue_S = SKAT(Geno, Score, Covariance, Pvalue, MAC, weight_S, weight_B, objNull, use_SPA, SPA_filter, SPA_filter_cutoff, combine_ultra_rare, ultra_rare_mac_cutoff, extend_CGF = extend_CGF, verbose)
 
   if (verbose) print(paste0("ACAT test:   begin at ", Sys.time()))
-  Pvalue_A = ACAT(Geno, Score, Covariance, Pvalue, MAC, weight_A, weight_B, objNull, use_SPA, SPA_filter, SPA_filter_cutoff, combine_ultra_rare, ultra_rare_mac_cutoff, verbose)
+  Pvalue_A = ACAT(Geno, Score, Covariance, Pvalue, MAC, weight_A, weight_B, objNull, use_SPA, SPA_filter, SPA_filter_cutoff, combine_ultra_rare, ultra_rare_mac_cutoff, extend_CGF = extend_CGF, verbose)
 
   if (verbose) print(paste0("Burden test: begin at ", Sys.time()))
-  Pvalue_B = Burden(Geno, Score, Covariance, weight_B, objNull, use_SPA, SPA_filter, SPA_filter_cutoff, verbose)
+  Pvalue_B = Burden(Geno, Score, Covariance, weight_B, objNull, use_SPA, SPA_filter, SPA_filter_cutoff, extend_CGF = extend_CGF, verbose)
 
 
   ### combine results
