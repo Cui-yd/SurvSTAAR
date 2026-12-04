@@ -302,15 +302,17 @@ genoFlipRV = function(Geno, geno_missing_imputation = c("mean", "minor"),
 
   ## variants filter
   include_index = which(G_summary$missing_rate <= geno_missing_cutoff & G_summary$MAF >= min_maf_cutoff & G_summary$MAF <= rare_maf_cutoff)
+
+  ## fewer rare variants than rare_num_cutoff: keep none, so that the caller skips only this category (its result is NA);
+  ## stopping here would stop the whole gene and lose the results of the other categories
+  if (length(include_index) < rare_num_cutoff) {
+    message("Number of rare variants in this category is less than ", rare_num_cutoff, ", will skip this category...")
+    include_index = integer(0)
+  }
+
   Geno = Geno[, include_index, drop = FALSE]
   G_summary = G_summary[include_index, ]
   G_na = G_na[include_index]
-
-
-  ## check for rare variants number
-  if(length(include_index) < rare_num_cutoff) {
-    stop('Number of variants in this gene is less than ', rare_num_cutoff, ", will skip this category...", call. = FALSE)
-  }
 
 
   ## imputation
