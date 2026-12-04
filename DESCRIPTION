@@ -27,5 +27,5 @@ Imports:
     GenomicFeatures
 Suggests: knitr, rmarkdown
 VignetteBuilder: knitr
-RoxygenNote: 7.3.2
 Config/build/ignore: data-raw
+Config/roxygen2/version: 8.1.0
