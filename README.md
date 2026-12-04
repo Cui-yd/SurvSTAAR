@@ -60,7 +60,7 @@ the [Functional Annotation of Variant - Online Resource (FAVOR)](https://favor.g
 
 
 ## Version
-The current version is 0.1.2 (December 3, 2026).
+The current version is 0.1.2 (December 4, 2026).
 
 
 ## License
