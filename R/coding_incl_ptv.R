@@ -160,14 +160,14 @@ coding_incl_ptv <- function(gene_name, genofile, objNull, genes_info, variant_ty
 
     if (variant_type == "SNV" && length(which(is.na(Anno.Int.PHRED.sub.category[,2]))) != 0) {
       include_index = which(!is.na(Anno.Int.PHRED.sub.category[,2]))
-      Geno = Geno[, include_index]
+      Geno = Geno[, include_index, drop = FALSE]
       MAF = MAF[include_index]
       MAC = MAC[include_index]
       Anno.Int.PHRED.sub.category = Anno.Int.PHRED.sub.category[include_index,]
     }
 
-    if (is.null(dim(Geno)) | ncol(Geno) == 0) {
-      message("Variants number of *plof_ds* is less than 1, will skip this category...")
+    if (ncol(Geno) < rare_num_cutoff) {
+      message("Variants number of *plof_ds* is less than ", rare_num_cutoff, ", will skip this category...")
       result.plof_ds = list("SurvSTAAR_O" = NA)
     } else {
       result.plof_ds = try(SurvSTAAR(Geno, MAF, MAC, objNull, annotation_phred = Anno.Int.PHRED.sub.category,
@@ -247,14 +247,14 @@ coding_incl_ptv <- function(gene_name, genofile, objNull, genes_info, variant_ty
 
     if (variant_type == "SNV" && length(which(is.na(Anno.Int.PHRED.sub.category[,2]))) != 0) {
       include_index = which(!is.na(Anno.Int.PHRED.sub.category[,2]))
-      Geno = Geno[, include_index]
+      Geno = Geno[, include_index, drop = FALSE]
       MAF = MAF[include_index]
       MAC = MAC[include_index]
       Anno.Int.PHRED.sub.category = Anno.Int.PHRED.sub.category[include_index,]
     }
 
-    if (is.null(dim(Geno)) | ncol(Geno) == 0) {
-      message("Variants number of *ptv_ds* is less than 1, will skip this category...")
+    if (ncol(Geno) < rare_num_cutoff) {
+      message("Variants number of *ptv_ds* is less than ", rare_num_cutoff, ", will skip this category...")
       result.ptv_ds = list("SurvSTAAR_O" = NA)
     } else {
       result.ptv_ds = try(SurvSTAAR(Geno, MAF, MAC, objNull, annotation_phred = Anno.Int.PHRED.sub.category,
@@ -318,14 +318,14 @@ coding_incl_ptv <- function(gene_name, genofile, objNull, genes_info, variant_ty
 
     if (variant_type == "SNV" && length(which(is.na(Anno.Int.PHRED.sub.category[,2]))) != 0) {
       include_index = which(!is.na(Anno.Int.PHRED.sub.category[,2]))
-      Geno = Geno[, include_index]
+      Geno = Geno[, include_index, drop = FALSE]
       MAF = MAF[include_index]
       MAC = MAC[include_index]
       Anno.Int.PHRED.sub.category = Anno.Int.PHRED.sub.category[include_index,]
     }
 
-    if (is.null(dim(Geno)) | ncol(Geno) == 0) {
-      message("Variants number of *plof* is less than 1, will skip this category...")
+    if (ncol(Geno) < rare_num_cutoff) {
+      message("Variants number of *plof* is less than ", rare_num_cutoff, ", will skip this category...")
       result.plof = list("SurvSTAAR_O" = NA)
     } else {
       result.plof = try(SurvSTAAR(Geno, MAF, MAC, objNull, annotation_phred = Anno.Int.PHRED.sub.category,
@@ -405,14 +405,14 @@ coding_incl_ptv <- function(gene_name, genofile, objNull, genes_info, variant_ty
 
     if (variant_type == "SNV" && length(which(is.na(Anno.Int.PHRED.sub.category[,2]))) != 0) {
       include_index = which(!is.na(Anno.Int.PHRED.sub.category[,2]))
-      Geno = Geno[, include_index]
+      Geno = Geno[, include_index, drop = FALSE]
       MAF = MAF[include_index]
       MAC = MAC[include_index]
       Anno.Int.PHRED.sub.category = Anno.Int.PHRED.sub.category[include_index,]
     }
 
-    if (is.null(dim(Geno)) | ncol(Geno) == 0) {
-      message("Variants number of *ptv* is less than 1, will skip this category...")
+    if (ncol(Geno) < rare_num_cutoff) {
+      message("Variants number of *ptv* is less than ", rare_num_cutoff, ", will skip this category...")
       result.ptv = list("SurvSTAAR_O" = NA)
     } else {
       result.ptv = try(SurvSTAAR(Geno, MAF, MAC, objNull, annotation_phred = Anno.Int.PHRED.sub.category,
@@ -476,14 +476,14 @@ coding_incl_ptv <- function(gene_name, genofile, objNull, genes_info, variant_ty
 
     if (variant_type == "SNV" && length(which(is.na(Anno.Int.PHRED.sub.category[,2]))) != 0) {
       include_index = which(!is.na(Anno.Int.PHRED.sub.category[,2]))
-      Geno = Geno[, include_index]
+      Geno = Geno[, include_index, drop = FALSE]
       MAF = MAF[include_index]
       MAC = MAC[include_index]
       Anno.Int.PHRED.sub.category = Anno.Int.PHRED.sub.category[include_index,]
     }
 
-    if (is.null(dim(Geno)) | ncol(Geno) == 0) {
-      message("Variants number of *synonymous* is less than 1, will skip this category...")
+    if (ncol(Geno) < rare_num_cutoff) {
+      message("Variants number of *synonymous* is less than ", rare_num_cutoff, ", will skip this category...")
       result.synonymous = list("SurvSTAAR_O" = NA)
     } else {
       result.synonymous = try(SurvSTAAR(Geno, MAF, MAC, objNull, annotation_phred = Anno.Int.PHRED.sub.category,
@@ -547,14 +547,14 @@ coding_incl_ptv <- function(gene_name, genofile, objNull, genes_info, variant_ty
 
     if (variant_type == "SNV" && length(which(is.na(Anno.Int.PHRED.sub.category[,2]))) != 0) {
       include_index = which(!is.na(Anno.Int.PHRED.sub.category[,2]))
-      Geno = Geno[, include_index]
+      Geno = Geno[, include_index, drop = FALSE]
       MAF = MAF[include_index]
       MAC = MAC[include_index]
       Anno.Int.PHRED.sub.category = Anno.Int.PHRED.sub.category[include_index,]
     }
 
-    if (is.null(dim(Geno)) | ncol(Geno) == 0) {
-      message("Variants number of *missense* is less than 1, will skip this category...")
+    if (ncol(Geno) < rare_num_cutoff) {
+      message("Variants number of *missense* is less than ", rare_num_cutoff, ", will skip this category...")
       result.missense = list("SurvSTAAR_O" = NA)
     } else {
       result.missense = try(SurvSTAAR(Geno, MAF, MAC, objNull, annotation_phred = Anno.Int.PHRED.sub.category,
@@ -618,14 +618,14 @@ coding_incl_ptv <- function(gene_name, genofile, objNull, genes_info, variant_ty
 
     if (variant_type == "SNV" && length(which(is.na(Anno.Int.PHRED.sub.category[,2]))) != 0) {
       include_index = which(!is.na(Anno.Int.PHRED.sub.category[,2]))
-      Geno = Geno[, include_index]
+      Geno = Geno[, include_index, drop = FALSE]
       MAF = MAF[include_index]
       MAC = MAC[include_index]
       Anno.Int.PHRED.sub.category = Anno.Int.PHRED.sub.category[include_index,]
     }
 
-    if (is.null(dim(Geno)) | ncol(Geno) == 0) {
-      message("Variants number of *dmissense* is less than 1, will skip this category...")
+    if (ncol(Geno) < rare_num_cutoff) {
+      message("Variants number of *dmissense* is less than ", rare_num_cutoff, ", will skip this category...")
       result.dmissense = list("SurvSTAAR_O" = NA)
     } else {
       result.dmissense = try(SurvSTAAR(Geno, MAF, MAC, objNull, annotation_phred = Anno.Int.PHRED.sub.category,

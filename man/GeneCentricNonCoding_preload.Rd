@@ -85,8 +85,9 @@ procedure. Choices include \code{all}, \code{downstream}, \code{upstream}, \code
 \item{rare_maf_cutoff}{a numeric value indicating the maximum minor allele frequency
 for defining rare variants (default = 0.01).}
 
-\item{rare_num_cutoff}{a numeric value indicating the minimum number of variants
-required for analyzing a given variant set (default = 2).}
+\item{rare_num_cutoff}{a numeric value indicating the minimum number
+of rare variants required for analyzing a given variant set (default = 2). A category with fewer
+rare variants is skipped and its p-value is NA.}
 
 \item{geno_missing_cutoff}{a numeric value specifying the cutoff for missing rates.
 Variants with a missing rate higher than this cutoff are excluded (default = 1,

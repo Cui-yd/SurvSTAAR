@@ -155,14 +155,14 @@ noncoding_preload <- function(gene_name, genofile, objNull, variant_type=c("SNV"
 
     if (variant_type == "SNV" && length(which(is.na(Anno.Int.PHRED.sub[,2]))) != 0) {
       include_index = which(!is.na(Anno.Int.PHRED.sub[,2]))
-      Geno = Geno[, include_index]
+      Geno = Geno[, include_index, drop = FALSE]
       MAF = MAF[include_index]
       MAC = MAC[include_index]
       Anno.Int.PHRED.sub = Anno.Int.PHRED.sub[include_index,]
     }
 
-    if (is.null(dim(Geno)) | ncol(Geno) == 0) {
-      message("Variants number of *Downstream* is less than 1, will skip this category...")
+    if (ncol(Geno) < rare_num_cutoff) {
+      message("Variants number of *Downstream* is less than ", rare_num_cutoff, ", will skip this category...")
       result.downstream = list("SurvSTAAR_O" = NA)
     } else {
       result.downstream = try(SurvSTAAR(Geno, MAF, MAC, objNull, annotation_phred = Anno.Int.PHRED.sub,
@@ -288,14 +288,14 @@ noncoding_preload <- function(gene_name, genofile, objNull, variant_type=c("SNV"
 
     if (variant_type == "SNV" && length(which(is.na(Anno.Int.PHRED.sub[,2]))) != 0) {
       include_index = which(!is.na(Anno.Int.PHRED.sub[,2]))
-      Geno = Geno[, include_index]
+      Geno = Geno[, include_index, drop = FALSE]
       MAF = MAF[include_index]
       MAC = MAC[include_index]
       Anno.Int.PHRED.sub = Anno.Int.PHRED.sub[include_index,]
     }
 
-    if (is.null(dim(Geno)) | ncol(Geno) == 0) {
-      message("Variants number of *Upstream* is less than 1, will skip this category...")
+    if (ncol(Geno) < rare_num_cutoff) {
+      message("Variants number of *Upstream* is less than ", rare_num_cutoff, ", will skip this category...")
       result.upstream = list("SurvSTAAR_O" = NA)
     } else {
       result.upstream = try(SurvSTAAR(Geno, MAF, MAC, objNull, annotation_phred = Anno.Int.PHRED.sub,
@@ -419,14 +419,14 @@ noncoding_preload <- function(gene_name, genofile, objNull, variant_type=c("SNV"
 
     if (variant_type == "SNV" && length(which(is.na(Anno.Int.PHRED.sub[,2]))) != 0) {
       include_index = which(!is.na(Anno.Int.PHRED.sub[,2]))
-      Geno = Geno[, include_index]
+      Geno = Geno[, include_index, drop = FALSE]
       MAF = MAF[include_index]
       MAC = MAC[include_index]
       Anno.Int.PHRED.sub = Anno.Int.PHRED.sub[include_index,]
     }
 
-    if (is.null(dim(Geno)) | ncol(Geno) == 0) {
-      message("Variants number of *UTR* is less than 1, will skip this category...")
+    if (ncol(Geno) < rare_num_cutoff) {
+      message("Variants number of *UTR* is less than ", rare_num_cutoff, ", will skip this category...")
       result.utr = list("SurvSTAAR_O" = NA)
     } else {
       result.utr = try(SurvSTAAR(Geno, MAF, MAC, objNull, annotation_phred = Anno.Int.PHRED.sub,
@@ -524,14 +524,14 @@ noncoding_preload <- function(gene_name, genofile, objNull, variant_type=c("SNV"
 
     if (variant_type == "SNV" && length(which(is.na(Anno.Int.PHRED.sub[,2]))) != 0) {
       include_index = which(!is.na(Anno.Int.PHRED.sub[,2]))
-      Geno = Geno[, include_index]
+      Geno = Geno[, include_index, drop = FALSE]
       MAF = MAF[include_index]
       MAC = MAC[include_index]
       Anno.Int.PHRED.sub = Anno.Int.PHRED.sub[include_index,]
     }
 
-    if (is.null(dim(Geno)) | ncol(Geno) == 0) {
-      message("Variants number of *Promoter-CAGE* is less than 2, will skip this category...")
+    if (ncol(Geno) < rare_num_cutoff) {
+      message("Variants number of *Promoter-CAGE* is less than ", rare_num_cutoff, ", will skip this category...")
       result.promoter.cage = list("SurvSTAAR_O" = NA)
     } else {
       result.promoter.cage = try(SurvSTAAR(Geno, MAF, MAC, objNull, annotation_phred = Anno.Int.PHRED.sub,
@@ -629,14 +629,14 @@ noncoding_preload <- function(gene_name, genofile, objNull, variant_type=c("SNV"
 
     if (variant_type == "SNV" && length(which(is.na(Anno.Int.PHRED.sub[,2]))) != 0) {
       include_index = which(!is.na(Anno.Int.PHRED.sub[,2]))
-      Geno = Geno[, include_index]
+      Geno = Geno[, include_index, drop = FALSE]
       MAF = MAF[include_index]
       MAC = MAC[include_index]
       Anno.Int.PHRED.sub = Anno.Int.PHRED.sub[include_index,]
     }
 
-    if (is.null(dim(Geno)) | ncol(Geno) == 0) {
-      message("Variants number of *Promoter-DHS* is less than 1, will skip this category...")
+    if (ncol(Geno) < rare_num_cutoff) {
+      message("Variants number of *Promoter-DHS* is less than ", rare_num_cutoff, ", will skip this category...")
       result.promoter.dhs = list("SurvSTAAR_O" = NA)
     } else {
       result.promoter.dhs = try(SurvSTAAR(Geno, MAF, MAC, objNull, annotation_phred = Anno.Int.PHRED.sub,
@@ -734,14 +734,14 @@ noncoding_preload <- function(gene_name, genofile, objNull, variant_type=c("SNV"
 
     if (variant_type == "SNV" && length(which(is.na(Anno.Int.PHRED.sub[,2]))) != 0) {
       include_index = which(!is.na(Anno.Int.PHRED.sub[,2]))
-      Geno = Geno[, include_index]
+      Geno = Geno[, include_index, drop = FALSE]
       MAF = MAF[include_index]
       MAC = MAC[include_index]
       Anno.Int.PHRED.sub = Anno.Int.PHRED.sub[include_index,]
     }
 
-    if (is.null(dim(Geno)) | ncol(Geno) == 0) {
-      message("Variants number of *Enhancer-CAGE* is less than 2, will skip this category...")
+    if (ncol(Geno) < rare_num_cutoff) {
+      message("Variants number of *Enhancer-CAGE* is less than ", rare_num_cutoff, ", will skip this category...")
       result.enhancer.cage = list("SurvSTAAR_O" = NA)
     } else {
       result.enhancer.cage = try(SurvSTAAR(Geno, MAF, MAC, objNull, annotation_phred = Anno.Int.PHRED.sub,
@@ -839,14 +839,14 @@ noncoding_preload <- function(gene_name, genofile, objNull, variant_type=c("SNV"
 
     if (variant_type == "SNV" && length(which(is.na(Anno.Int.PHRED.sub[,2]))) != 0) {
       include_index = which(!is.na(Anno.Int.PHRED.sub[,2]))
-      Geno = Geno[, include_index]
+      Geno = Geno[, include_index, drop = FALSE]
       MAF = MAF[include_index]
       MAC = MAC[include_index]
       Anno.Int.PHRED.sub = Anno.Int.PHRED.sub[include_index,]
     }
 
-    if (is.null(dim(Geno)) | ncol(Geno) == 0) {
-      message("Variants number of *Enhancer-DHS* is less than 1, will skip this category...")
+    if (ncol(Geno) < rare_num_cutoff) {
+      message("Variants number of *Enhancer-DHS* is less than ", rare_num_cutoff, ", will skip this category...")
       result.enhancer.dhs = list("SurvSTAAR_O" = NA)
     } else {
       result.enhancer.dhs = try(SurvSTAAR(Geno, MAF, MAC, objNull, annotation_phred = Anno.Int.PHRED.sub,

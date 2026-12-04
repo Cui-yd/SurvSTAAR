@@ -134,14 +134,14 @@ plof <- function(gene_name, genofile, objNull, genes_info, variant_type = c("SNV
 
     if (variant_type == "SNV" && length(which(is.na(Anno.Int.PHRED.sub[,2]))) != 0) {
       include_index = which(!is.na(Anno.Int.PHRED.sub[,2]))
-      Geno = Geno[, include_index]
+      Geno = Geno[, include_index, drop = FALSE]
       MAF = MAF[include_index]
       MAC = MAC[include_index]
       Anno.Int.PHRED.sub = Anno.Int.PHRED.sub[include_index,]
     }
 
-    if (is.null(dim(Geno)) | ncol(Geno) == 0) {
-      message("Variants number of *plof* is less than 1, will skip this category...")
+    if (ncol(Geno) < rare_num_cutoff) {
+      message("Variants number of *plof* is less than ", rare_num_cutoff, ", will skip this category...")
       result.plof = list("SurvSTAAR_O" = NA)
     } else {
       result.plof = try(SurvSTAAR(Geno, MAF, MAC, objNull, annotation_phred = Anno.Int.PHRED.sub,
