@@ -82,7 +82,7 @@ SurvSTAAR = function(Geno, MAF = NULL, MAC = NULL, objNull, annotation_phred = N
 
     genotype = genoFlip(Geno = Geno)
     MAF = genotype$G_summary$MAF
-    MAC = MAF * nrow(Geno) * 2
+    MAC = genotype$G_summary$MAC   ## minor allele count of the genotypes tested (exact, unlike MAF * 2N)
 
     RV_label = as.vector(!is.na(MAF) & (MAF < rare_maf_cutoff) & (MAF > 0))   ## MAF = NaN if all genotypes are missing
     Geno = genotype$Geno[ ,RV_label]
@@ -110,7 +110,7 @@ SurvSTAAR = function(Geno, MAF = NULL, MAC = NULL, objNull, annotation_phred = N
   } else {
 
     if (combine_ultra_rare) {
-      ultra_rare_length = length(which(MAC < ultra_rare_mac_cutoff))
+      ultra_rare_length = length(which(MAC <= ultra_rare_mac_cutoff))   ## as in SKAT and ACAT
       if (verbose) print(paste0("Apply STAAR-O test to ", sum(RV_label), " rare variants, with ", ultra_rare_length, " ultra rare variants"))
     } else {
       if (verbose) print(paste0("Apply STAAR-O test to ", sum(RV_label), " rare variants"))
