@@ -49,11 +49,13 @@ threshold (default = TRUE).}
 \item{SPA_filter_cutoff}{A numeric value specifying the threshold for recalculating
 P-values using the SPA method (default = 0.05).}
 
-\item{extend_CGF}{a logical value indicating whether to extend the empirical cumulant
-generating function (CGF) beyond its pre-computed range when the SPA root search fails,
-which can happen for extremely rare variants. If FALSE, such variants stop the analysis
-with an error (default = FALSE). If TRUE, they receive a p-value, but single-variant results
-of extremely rare variants may be false positives and should be interpreted with caution.}
+\item{extend_CGF}{a logical value (default = FALSE) indicating whether to extend the
+empirical cumulant generating function (CGF) beyond its pre-computed range when the SPA root
+search fails, which can happen for extremely rare variants. If FALSE, the SPA p-value of
+such a variant (Pvalue_SPA and pvalue_log10) is NA, with a warning. If TRUE, such variants
+receive a p-value, but it is not reliable: the SPA can give p-values that are many orders of
+magnitude too small. Single-variant results obtained with rare variants and extend_CGF = TRUE
+are likely to include false positives and should be interpreted with great caution.}
 
 \item{geno_missing_cutoff}{a numeric value specifying the cutoff for missing rates.
 Variants with a missing rate higher than this cutoff are excluded (default = 1,
@@ -79,7 +81,8 @@ A data frame containing the score test results and the estimated effect
 size of the minor allele for each individual variant in the specified genotype file.
 The columns include: CHR (chromosome), MarkerID (rsID), POS (position),
 REF1 (alternative allele), REF2 (reference allele), Pvalue (P-value estimated
-from Chi-squared distribution),	Pvalue_SPA (P-value approximated using the SPA),
+from Chi-squared distribution),	Pvalue_SPA (P-value approximated using the SPA; NA if
+it could not be computed, see \code{extend_CGF}),
 pvalue_log10 (-log10(P-value). If \code{use_SPA = TRUE}, this is calculated
 using Pvalue_SPA; otherwise, it is based on Pvalue.), Score (estimated score
 statistic), Variance (variance of the score statistic), Stest (Score^2 / Variance),

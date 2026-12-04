@@ -20,11 +20,13 @@
 #' threshold (default = TRUE).
 #' @param SPA_filter_cutoff A numeric value specifying the threshold for recalculating
 #' P-values using the SPA method (default = 0.05).
-#' @param extend_CGF a logical value indicating whether to extend the empirical cumulant
-#' generating function (CGF) beyond its pre-computed range when the SPA root search fails,
-#' which can happen for extremely rare variants. If FALSE, such variants stop the analysis
-#' with an error (default = FALSE). If TRUE, they receive a p-value, but single-variant results
-#' of extremely rare variants may be false positives and should be interpreted with caution.
+#' @param extend_CGF a logical value (default = FALSE) indicating whether to extend the
+#' empirical cumulant generating function (CGF) beyond its pre-computed range when the SPA root
+#' search fails, which can happen for extremely rare variants. If FALSE, the SPA p-value of
+#' such a variant (Pvalue_SPA and pvalue_log10) is NA, with a warning. If TRUE, such variants
+#' receive a p-value, but it is not reliable: the SPA can give p-values that are many orders of
+#' magnitude too small. Single-variant results obtained with rare variants and extend_CGF = TRUE
+#' are likely to include false positives and should be interpreted with great caution.
 #' @param geno_missing_cutoff a numeric value specifying the cutoff for missing rates.
 #' Variants with a missing rate higher than this cutoff are excluded (default = 1,
 #' do not remove any variants).
@@ -48,7 +50,8 @@
 #' size of the minor allele for each individual variant in the specified genotype file.
 #' The columns include: CHR (chromosome), MarkerID (rsID), POS (position),
 #' REF1 (alternative allele), REF2 (reference allele), Pvalue (P-value estimated
-#' from Chi-squared distribution),	Pvalue_SPA (P-value approximated using the SPA),
+#' from Chi-squared distribution),	Pvalue_SPA (P-value approximated using the SPA; NA if
+#' it could not be computed, see \code{extend_CGF}),
 #' pvalue_log10 (-log10(P-value). If \code{use_SPA = TRUE}, this is calculated
 #' using Pvalue_SPA; otherwise, it is based on Pvalue.), Score (estimated score
 #' statistic), Variance (variance of the score statistic), Stest (Score^2 / Variance),
@@ -107,6 +110,8 @@ IndividualTestPlink = function(objNull, start_loc = NULL, end_loc = NULL, genofi
 
 
   indivResult = NULL
+  n_SPA_fail = 0
+  SPA_fail_msg = NULL
 
   begin_loop = Sys.time()
 
@@ -158,11 +163,13 @@ IndividualTestPlink = function(objNull, start_loc = NULL, end_loc = NULL, genofi
     ## SPA for unbalanced phenotype
     if(is.null(use_SPA)) use_SPA = objNull$use_SPA
     begin = Sys.time()
-    indivResult_i = exactScore(objNull = objNull, G_mat = G_mat,
-                               use_SPA = use_SPA, SPA_filter = SPA_filter, SPA_filter_cutoff = SPA_filter_cutoff, extend_CGF = extend_CGF,
-                               verbose = verbose)
+    indivResult_i = exactScore(objNull = objNull, G_mat = G_mat, use_SPA = use_SPA, SPA_filter = SPA_filter,
+                               SPA_filter_cutoff = SPA_filter_cutoff, extend_CGF = extend_CGF,
+                               SPA_fail_NA = TRUE, verbose = verbose)
+    n_SPA_fail = n_SPA_fail + indivResult_i$n_SPA_fail
+    if (is.null(SPA_fail_msg)) SPA_fail_msg = indivResult_i$SPA_fail_msg
     indivResult_i = indivResult_i$result
-    indivResult_i = cbind(G_summary[, c(1:5)], indivResult_i, G_summary[, c(6:8)])
+    indivResult_i = cbind(G_summary[, 1:5], indivResult_i, G_summary[, 6:8])
     exactTestTime = as.numeric(difftime(Sys.time(), begin, units = "secs"))
     if(verbose) print(paste0("Exact score variance, time of this chunk: ", round(exactTestTime, 2), " secs"))
 
@@ -175,6 +182,12 @@ IndividualTestPlink = function(objNull, start_loc = NULL, end_loc = NULL, genofi
   }
 
   if (is.null(indivResult)) warning("No variants pass the MAF/MAC/missing rate filters, NULL is returned.")
+
+  if (n_SPA_fail > 0) {
+    warning(n_SPA_fail, " variant(s) have Pvalue_SPA = NA because their SPA p-value could not be computed (first error: ",
+            SPA_fail_msg, ")", if (!extend_CGF) "; extend_CGF = TRUE gives them an SPA p-value, see ?IndividualTestPlink" else "",
+            call. = FALSE)
+  }
 
   return(indivResult)
 

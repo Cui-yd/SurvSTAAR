@@ -1,4 +1,5 @@
-exactScore = function(objNull = objNull, G_mat = G_mat, use_SPA = FALSE, SPA_filter = TRUE, SPA_filter_cutoff = 0.05, extend_CGF = FALSE, verbose = FALSE) {
+exactScore = function(objNull = objNull, G_mat = G_mat, use_SPA = FALSE, SPA_filter = TRUE, SPA_filter_cutoff = 0.05, extend_CGF = FALSE,
+                      SPA_fail_NA = FALSE, verbose = FALSE) {
 
   t_P_mat = objNull$t_P_mat
   W_mat = objNull$W_mat
@@ -33,6 +34,8 @@ exactScore = function(objNull = objNull, G_mat = G_mat, use_SPA = FALSE, SPA_fil
     SPA_index = 1:length(p_value)
   }
 
+  n_SPA_fail = 0
+  SPA_fail_msg = NULL
 
   if(use_SPA) {
 
@@ -55,7 +58,16 @@ exactScore = function(objNull = objNull, G_mat = G_mat, use_SPA = FALSE, SPA_fil
         G_i_Score = G_SPA_Score[i]
         G_i_Var = G_SPA_Var[i]
 
-        pval_i = single_SPA(G_i, G_i_Score, G_i_Var, objNull, extend_CGF = extend_CGF)
+        if (SPA_fail_NA) {
+          pval_i = tryCatch(single_SPA(G_i, G_i_Score, G_i_Var, objNull, extend_CGF = extend_CGF), error = function(e) e)
+          if (inherits(pval_i, "error")) {
+            n_SPA_fail = n_SPA_fail + 1
+            if (is.null(SPA_fail_msg)) SPA_fail_msg = conditionMessage(pval_i)
+            pval_i = NA_real_
+          }
+        } else {
+          pval_i = single_SPA(G_i, G_i_Score, G_i_Var, objNull, extend_CGF = extend_CGF)
+        }
 
         result$Pvalue_SPA[SPA_index[i]] = pval_i
       }
@@ -90,7 +102,8 @@ exactScore = function(objNull = objNull, G_mat = G_mat, use_SPA = FALSE, SPA_fil
 
   }
 
-  result = list("result" = result, "Score" = Score, "Covariance" = Var_mat)
+  result = list("result" = result, "Score" = Score, "Covariance" = Var_mat,
+                "n_SPA_fail" = n_SPA_fail, "SPA_fail_msg" = SPA_fail_msg)
 
   return(result)
 }
@@ -992,13 +1005,21 @@ SurvSTAAR_O = function(Geno, objNull, annotation_rank = NULL, MAC = NULL,
 
 
   ### individual test
-  single_test = exactScore(objNull = objNull, G_mat = Geno, use_SPA = use_SPA, SPA_filter = SPA_filter, SPA_filter_cutoff = SPA_filter_cutoff, extend_CGF = extend_CGF, verbose = verbose)
+  ## SPA_fail_NA = TRUE: a variant whose SPA p-value cannot be computed gets Pvalue_SPA = NA instead of an error
+  single_test = exactScore(objNull = objNull, G_mat = Geno, use_SPA = use_SPA, SPA_filter = SPA_filter, SPA_filter_cutoff = SPA_filter_cutoff,
+                           extend_CGF = extend_CGF, SPA_fail_NA = TRUE, verbose = verbose)
   Score = single_test$Score
   Covariance = single_test$Covariance
   if(use_SPA) {
     Pvalue = single_test$result$Pvalue_SPA
   } else {
     Pvalue = single_test$result$Pvalue
+  }
+
+  if (single_test$n_SPA_fail > 0) {
+    ultra_rare = MAC <= ultra_rare_mac_cutoff
+    Pvalue_unused = combine_ultra_rare & sum(ultra_rare) > 1 & ultra_rare
+    if (any(is.na(Pvalue) & !Pvalue_unused)) stop(single_test$SPA_fail_msg, call. = FALSE)
   }
 
 

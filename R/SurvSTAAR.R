@@ -28,12 +28,12 @@
 #' threshold (default = TRUE).
 #' @param SPA_filter_cutoff a numeric value specifying the threshold for recalculating
 #' P-values using the SPA method (default = 0.05).
-#' @param extend_CGF a logical value indicating whether to extend the empirical cumulant
-#' generating function (CGF) beyond its pre-computed range when the SPA root search fails for a
-#' variant or a burden in the set, which can happen when the set contains extremely rare variants.
-#' If FALSE, the analysis of such a set stops with an error (default = FALSE). If TRUE, a p-value
-#' is returned, but an extremely rare variant (e.g. the only ultra-rare variant in the set) can then
-#' dominate the set-based p-value and lead to false positives.
+#' @param extend_CGF a logical value (default = FALSE) indicating whether to extend the
+#' empirical cumulant generating function (CGF) beyond its pre-computed range when the SPA root
+#' search fails for a variant or a burden in the set, which can happen for extremely rare variants.
+#' If FALSE, such a variant gets no SPA p-value of its own. If TRUE, a p-value is always returned,
+#' but it is not reliable, so a single extremely rare variant can dominate the set-based p-value and
+#' lead to false positives. Results obtained with TRUE should be interpreted with great caution.
 #' @param verbose a logical value indicating whether to provides additional detailed
 #' information or messages during the execution of this function (default = FALSE).
 #'

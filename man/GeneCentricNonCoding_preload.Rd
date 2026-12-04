@@ -130,12 +130,13 @@ threshold (default = TRUE).}
 \item{SPA_filter_cutoff}{a numeric value specifying the threshold for recalculating
 P-values using the SPA method (default = 0.05).}
 
-\item{extend_CGF}{a logical value indicating whether to extend the empirical cumulant
-generating function (CGF) beyond its pre-computed range when the SPA root search fails for a
-variant or a burden in the set, which can happen when the set contains extremely rare variants.
-If FALSE, the functional category containing such variants is reported as NA (default = FALSE).
-If TRUE, a p-value is returned, but an extremely rare variant (e.g. the only ultra-rare variant in
-the category) can then dominate the set-based p-value and lead to false positives.}
+\item{extend_CGF}{a logical value (default = FALSE) indicating whether to extend the
+empirical cumulant generating function (CGF) beyond its pre-computed range when the SPA root
+search fails for a variant or a burden in the set, which can happen for extremely rare variants
+(e.g. when their carriers have the earliest events). If FALSE, such a variant gets no SPA p-value
+of its own. If TRUE, a p-value is always returned, but it is not reliable, so a single extremely rare
+variant can dominate the set-based p-value and lead to false positives. Results obtained with TRUE
+should be interpreted with great caution.}
 
 \item{rm_long}{a logical value indicating whether to remove the long masks
 during the analysis (default = TRUE).}
