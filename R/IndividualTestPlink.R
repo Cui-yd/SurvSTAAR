@@ -6,9 +6,9 @@
 #'
 #' @param objNull an object from null model, which is the output of \code{nullModel}.
 #' @param start_loc starting location (position) of the genetic region for each
-#' individual variant to be analyzed using score test (default = NULL).
+#' individual variant to be analyzed using score test. NULL means no lower limit (default = NULL).
 #' @param end_loc ending location (position) of the genetic region for each
-#' individual variant to be analyzed using score test (default = NULL).
+#' individual variant to be analyzed using score test. NULL means no upper limit (default = NULL).
 #' @param genofile a character string specifying the file name of the genotype file.
 #' @param chr a numeric value representing the chromosome.
 #' @param sampleCol a character string specifying the column name of sample IDs.
@@ -20,6 +20,11 @@
 #' threshold (default = TRUE).
 #' @param SPA_filter_cutoff A numeric value specifying the threshold for recalculating
 #' P-values using the SPA method (default = 0.05).
+#' @param extend_CGF a logical value indicating whether to extend the empirical cumulant
+#' generating function (CGF) beyond its pre-computed range when the SPA root search fails,
+#' which can happen for extremely rare variants. If FALSE, such variants stop the analysis
+#' with an error (default = FALSE). If TRUE, they receive a p-value, but single-variant results
+#' of extremely rare variants may be false positives and should be interpreted with caution.
 #' @param geno_missing_cutoff a numeric value specifying the cutoff for missing rates.
 #' Variants with a missing rate higher than this cutoff are excluded (default = 1,
 #' do not remove any variants).
@@ -53,7 +58,7 @@
 #' @export
 
 IndividualTestPlink = function(objNull, start_loc = NULL, end_loc = NULL, genofile, chr, sampleCol,
-                               use_SPA = NULL, SPA_filter = TRUE, SPA_filter_cutoff = 0.05,
+                               use_SPA = NULL, SPA_filter = TRUE, SPA_filter_cutoff = 0.05, extend_CGF = FALSE,
                                geno_missing_cutoff = 1, geno_missing_imputation = c("mean", "minor"),
                                min_mac_cutoff = NULL, min_maf_cutoff = 0.01,
                                chunk_size = 1e3, verbose = FALSE) {
@@ -78,22 +83,23 @@ IndividualTestPlink = function(objNull, start_loc = NULL, end_loc = NULL, genofi
 
   N = length(sampleIndex)
 
-  if (is.null(start_loc) & is.null(end_loc)) {
-    if (length(unique(bim_data[,1])) > 1) {
-      chr_index = which(bim_data[,1] == chr)
-      M = length(chr_index)
-    } else {
-      M = nrow(bim_data)
-    }
+  ## row indices (in the bim file) of the variants to be analyzed: on chr (all rows if the bim file has a
+  ## single chromosome) and, if start_loc / end_loc is given, within [start_loc, end_loc]
+  if (length(unique(bim_data[,1])) > 1) {
+    chr_index = which(bim_data[,1] == chr)
   } else {
-    if (length(unique(bim_data[,1])) > 1) {
-      chr_index = which(bim_data[,1] == chr)
-      bim_data_chr = bim_data[chr_index,]
-      chr_index = chr_index[which(bim_data_chr[,4] >= start_loc & bim_data_chr[,4] <= end_loc)]
-      M = length(chr_index)
-    } else {
-      M = length(which(bim_data[,4] >= start_loc & bim_data[,4] <= end_loc))
-    }
+    chr_index = seq_len(nrow(bim_data))
+  }
+  if (!is.null(start_loc) || !is.null(end_loc)) {
+    if (is.null(start_loc)) start_loc = -Inf
+    if (is.null(end_loc)) end_loc = Inf
+    chr_index = chr_index[which(bim_data[chr_index,4] >= start_loc & bim_data[chr_index,4] <= end_loc)]
+  }
+  M = length(chr_index)
+
+  if (M == 0) {
+    warning("No variants are found in the plink file for the given chr and [start_loc, end_loc], NULL is returned.")
+    return(NULL)
   }
 
   N_chunk = ceiling(M / chunk_size)
@@ -107,18 +113,10 @@ IndividualTestPlink = function(objNull, start_loc = NULL, end_loc = NULL, genofi
   for (chunk_i in 1:N_chunk) {
 
 
-    if (length(unique(bim_data[,1])) > 1) {
-      if (chunk_i == N_chunk) {
-        markerIndex = chr_index[((N_chunk-1) * chunk_size + 1): M]
-      } else {
-        markerIndex = chr_index[1:chunk_size + (chunk_i-1) * chunk_size]
-      }
+    if (chunk_i == N_chunk) {
+      markerIndex = chr_index[((N_chunk-1) * chunk_size + 1): M]
     } else {
-      if (chunk_i == N_chunk) {
-        markerIndex = ((N_chunk-1) * chunk_size + 1): M
-      } else {
-        markerIndex = 1:chunk_size + (chunk_i-1) * chunk_size
-      }
+      markerIndex = chr_index[1:chunk_size + (chunk_i-1) * chunk_size]
     }
 
 
@@ -144,6 +142,12 @@ IndividualTestPlink = function(objNull, start_loc = NULL, end_loc = NULL, genofi
     G_summary = getGeno$G_summary
     G_maf = G_summary$MAF
 
+    ## skip the chunk if no variant passes the MAF/MAC/missing rate filters (e.g., a small last chunk)
+    if (ncol(G_mat) == 0) {
+      if (verbose) print("No variants pass the MAF/MAC/missing rate filters in this chunk, skipped")
+      next
+    }
+
     preprocess_time = as.numeric(difftime(Sys.time(), begin, units = "secs"))
 
     if (verbose) print(paste0("# markers:", ncol(G_mat)))
@@ -155,7 +159,8 @@ IndividualTestPlink = function(objNull, start_loc = NULL, end_loc = NULL, genofi
     if(is.null(use_SPA)) use_SPA = objNull$use_SPA
     begin = Sys.time()
     indivResult_i = exactScore(objNull = objNull, G_mat = G_mat,
-                               use_SPA = use_SPA, SPA_filter = SPA_filter, SPA_filter_cutoff = SPA_filter_cutoff, verbose = verbose)
+                               use_SPA = use_SPA, SPA_filter = SPA_filter, SPA_filter_cutoff = SPA_filter_cutoff, extend_CGF = extend_CGF,
+                               verbose = verbose)
     indivResult_i = indivResult_i$result
     indivResult_i = cbind(G_summary[, c(1:5)], indivResult_i, G_summary[, c(6:8)])
     exactTestTime = as.numeric(difftime(Sys.time(), begin, units = "secs"))
@@ -168,6 +173,8 @@ IndividualTestPlink = function(objNull, start_loc = NULL, end_loc = NULL, genofi
   if (verbose) {
     print(paste0("The total elapsed time is ", round(difftime(Sys.time(), begin_loop, units = "hour"), 2), " hours"))
   }
+
+  if (is.null(indivResult)) warning("No variants pass the MAF/MAC/missing rate filters, NULL is returned.")
 
   return(indivResult)
 

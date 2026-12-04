@@ -28,6 +28,12 @@
 #' threshold (default = TRUE).
 #' @param SPA_filter_cutoff a numeric value specifying the threshold for recalculating
 #' P-values using the SPA method (default = 0.05).
+#' @param extend_CGF a logical value indicating whether to extend the empirical cumulant
+#' generating function (CGF) beyond its pre-computed range when the SPA root search fails for a
+#' variant or a burden in the set, which can happen when the set contains extremely rare variants.
+#' If FALSE, the analysis of such a set stops with an error (default = FALSE). If TRUE, a p-value
+#' is returned, but an extremely rare variant (e.g. the only ultra-rare variant in the set) can then
+#' dominate the set-based p-value and lead to false positives.
 #' @param verbose a logical value indicating whether to provides additional detailed
 #' information or messages during the execution of this function (default = FALSE).
 #'
@@ -48,7 +54,7 @@
 SurvSTAAR = function(Geno, MAF = NULL, MAC = NULL, objNull, annotation_phred = NULL,
                      rare_maf_cutoff = 0.01, rare_num_cutoff = 2,
                      combine_ultra_rare = TRUE, ultra_rare_mac_cutoff = 20,
-                     use_SPA = NULL, SPA_filter = TRUE, SPA_filter_cutoff = 0.05, verbose = FALSE) {
+                     use_SPA = NULL, SPA_filter = TRUE, SPA_filter_cutoff = 0.05, extend_CGF = FALSE, verbose = FALSE) {
 
   if (!inherits(Geno, "matrix") && !inherits(Geno, "Matrix")) {
     stop("Genotype is not a matrix!")
@@ -78,14 +84,14 @@ SurvSTAAR = function(Geno, MAF = NULL, MAC = NULL, objNull, annotation_phred = N
     MAF = genotype$G_summary$MAF
     MAC = MAF * nrow(Geno) * 2
 
-    RV_label = as.vector((MAF < rare_maf_cutoff)&(MAF > 0))
+    RV_label = as.vector(!is.na(MAF) & (MAF < rare_maf_cutoff) & (MAF > 0))   ## MAF = NaN if all genotypes are missing
     Geno = genotype$Geno[ ,RV_label]
 
     rm(genotype)
 
   } else {
 
-    RV_label = as.vector((MAF < rare_maf_cutoff)&(MAF > 0))
+    RV_label = as.vector(!is.na(MAF) & (MAF < rare_maf_cutoff) & (MAF > 0))   ## MAF = NaN if all genotypes are missing
     Geno = Geno[ ,RV_label]
 
   }
@@ -140,7 +146,7 @@ SurvSTAAR = function(Geno, MAF = NULL, MAC = NULL, objNull, annotation_phred = N
     pvalues <- SurvSTAAR_O(Geno = Geno, objNull = objNull, annotation_rank, MAC = MAC,
                            use_SPA = use_SPA, SPA_filter = SPA_filter, SPA_filter_cutoff = SPA_filter_cutoff,
                            weight_A = w_A, weight_B = w_B, weight_S = w_S,
-                           combine_ultra_rare, ultra_rare_mac_cutoff, verbose = verbose)
+                           combine_ultra_rare, ultra_rare_mac_cutoff, extend_CGF = extend_CGF, verbose = verbose)
     cMAC <- sum(Geno)
 
     return(c(pvalues,

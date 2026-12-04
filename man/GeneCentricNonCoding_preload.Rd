@@ -35,6 +35,7 @@ GeneCentricNonCoding_preload(
   use_SPA = NULL,
   SPA_filter = TRUE,
   SPA_filter_cutoff = 0.05,
+  extend_CGF = FALSE,
   rm_long = TRUE,
   rm_long_cutoff = 5000,
   verbose = FALSE
@@ -127,6 +128,13 @@ threshold (default = TRUE).}
 
 \item{SPA_filter_cutoff}{a numeric value specifying the threshold for recalculating
 P-values using the SPA method (default = 0.05).}
+
+\item{extend_CGF}{a logical value indicating whether to extend the empirical cumulant
+generating function (CGF) beyond its pre-computed range when the SPA root search fails for a
+variant or a burden in the set, which can happen when the set contains extremely rare variants.
+If FALSE, the functional category containing such variants is reported as NA (default = FALSE).
+If TRUE, a p-value is returned, but an extremely rare variant (e.g. the only ultra-rare variant in
+the category) can then dominate the set-based p-value and lead to false positives.}
 
 \item{rm_long}{a logical value indicating whether to remove the long masks
 during the analysis (default = TRUE).}

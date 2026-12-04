@@ -51,6 +51,12 @@
 #' threshold (default = TRUE).
 #' @param SPA_filter_cutoff a numeric value specifying the threshold for recalculating
 #' P-values using the SPA method (default = 0.05).
+#' @param extend_CGF a logical value indicating whether to extend the empirical cumulant
+#' generating function (CGF) beyond its pre-computed range when the SPA root search fails for a
+#' variant or a burden in the set, which can happen when the set contains extremely rare variants.
+#' If FALSE, the functional category containing such variants is reported as NA (default = FALSE).
+#' If TRUE, a p-value is returned, but an extremely rare variant (e.g. the only ultra-rare variant in
+#' the category) can then dominate the set-based p-value and lead to false positives.
 #' @param rm_long a logical value indicating whether to remove the long masks
 #' during the analysis (default = TRUE).
 #' @param rm_long_cutoff a numeric value specifying the cutoff for the number of
@@ -65,16 +71,18 @@
 #'
 #' @export
 #'
-GeneCentricCoding = function(gene_name, genofile, objNull, genes_info, variant_type = NULL,
+GeneCentricCoding = function(gene_name, genofile, objNull, genes_info, variant_type = c("SNV","Indel","variant"),
                              categories = c("all", "all_ptv", "plof", "plof_ds", "ptv", "ptv_ds", "synonymous", "missense", "dmissense"),
                              rare_maf_cutoff = 0.01, rare_num_cutoff = 2,
                              geno_missing_cutoff = 1, geno_missing_imputation = c("mean","minor"),
                              min_maf_cutoff = 0, combine_ultra_rare = TRUE, ultra_rare_mac_cutoff = 20,
                              QC_label = "annotation/filter", Annotation_dir = "annotation/info/FunctionalAnnotation",
                              Annotation_name_catalog, Use_annotation_weights = TRUE, Annotation_name = NULL,
-                             use_SPA = NULL, SPA_filter = TRUE, SPA_filter_cutoff = 0.05,
+                             use_SPA = NULL, SPA_filter = TRUE, SPA_filter_cutoff = 0.05, extend_CGF = FALSE,
                              rm_long = TRUE, rm_long_cutoff = 3000, verbose = FALSE) {
 
+  variant_type = match.arg(variant_type)
+  categories = match.arg(categories)
 
   if (categories == "all") {
 
@@ -86,7 +94,7 @@ GeneCentricCoding = function(gene_name, genofile, objNull, genes_info, variant_t
                      Use_annotation_weights = Use_annotation_weights,
                      Annotation_name = Annotation_name,
                      use_SPA = use_SPA, SPA_filter = SPA_filter, SPA_filter_cutoff = SPA_filter_cutoff,
-                     rm_long = rm_long, rm_long_cutoff = rm_long_cutoff, verbose = verbose)
+                     rm_long = rm_long, rm_long_cutoff = rm_long_cutoff, extend_CGF = extend_CGF, verbose = verbose)
 
   } else if (categories == "all_ptv") {
 
@@ -98,7 +106,7 @@ GeneCentricCoding = function(gene_name, genofile, objNull, genes_info, variant_t
                               Use_annotation_weights = Use_annotation_weights,
                               Annotation_name = Annotation_name,
                               use_SPA = use_SPA, SPA_filter = SPA_filter, SPA_filter_cutoff = SPA_filter_cutoff,
-                              rm_long = rm_long, rm_long_cutoff = rm_long_cutoff, verbose = verbose)
+                              rm_long = rm_long, rm_long_cutoff = rm_long_cutoff, extend_CGF = extend_CGF, verbose = verbose)
 
   } else if (categories == "plof") {
 
@@ -110,7 +118,7 @@ GeneCentricCoding = function(gene_name, genofile, objNull, genes_info, variant_t
                    Use_annotation_weights = Use_annotation_weights,
                    Annotation_name = Annotation_name,
                    use_SPA = use_SPA, SPA_filter = SPA_filter, SPA_filter_cutoff = SPA_filter_cutoff,
-                   rm_long = rm_long, rm_long_cutoff = rm_long_cutoff, verbose = verbose)
+                   rm_long = rm_long, rm_long_cutoff = rm_long_cutoff, extend_CGF = extend_CGF, verbose = verbose)
 
   } else if (categories == "plof_ds") {
 
@@ -122,7 +130,7 @@ GeneCentricCoding = function(gene_name, genofile, objNull, genes_info, variant_t
                       Use_annotation_weights = Use_annotation_weights,
                       Annotation_name = Annotation_name,
                       use_SPA = use_SPA, SPA_filter = SPA_filter, SPA_filter_cutoff = SPA_filter_cutoff,
-                      rm_long = rm_long, rm_long_cutoff = rm_long_cutoff, verbose = verbose)
+                      rm_long = rm_long, rm_long_cutoff = rm_long_cutoff, extend_CGF = extend_CGF, verbose = verbose)
 
   } else if (categories == "ptv") {
 
@@ -134,7 +142,7 @@ GeneCentricCoding = function(gene_name, genofile, objNull, genes_info, variant_t
                   Use_annotation_weights = Use_annotation_weights,
                   Annotation_name = Annotation_name,
                   use_SPA = use_SPA, SPA_filter = SPA_filter, SPA_filter_cutoff = SPA_filter_cutoff,
-                  rm_long = rm_long, rm_long_cutoff = rm_long_cutoff, verbose = verbose)
+                  rm_long = rm_long, rm_long_cutoff = rm_long_cutoff, extend_CGF = extend_CGF, verbose = verbose)
 
   } else if (categories == "ptv_ds") {
 
@@ -146,7 +154,7 @@ GeneCentricCoding = function(gene_name, genofile, objNull, genes_info, variant_t
                      Use_annotation_weights = Use_annotation_weights,
                      Annotation_name = Annotation_name,
                      use_SPA = use_SPA, SPA_filter = SPA_filter, SPA_filter_cutoff = SPA_filter_cutoff,
-                     rm_long = rm_long, rm_long_cutoff = rm_long_cutoff, verbose = verbose)
+                     rm_long = rm_long, rm_long_cutoff = rm_long_cutoff, extend_CGF = extend_CGF, verbose = verbose)
 
   } else if (categories == "synonymous") {
 
@@ -158,7 +166,7 @@ GeneCentricCoding = function(gene_name, genofile, objNull, genes_info, variant_t
                          Use_annotation_weights = Use_annotation_weights,
                          Annotation_name = Annotation_name,
                          use_SPA = use_SPA, SPA_filter = SPA_filter, SPA_filter_cutoff = SPA_filter_cutoff,
-                         rm_long = rm_long, rm_long_cutoff = rm_long_cutoff, verbose = verbose)
+                         rm_long = rm_long, rm_long_cutoff = rm_long_cutoff, extend_CGF = extend_CGF, verbose = verbose)
 
   } else if (categories == "missense") {
 
@@ -170,7 +178,7 @@ GeneCentricCoding = function(gene_name, genofile, objNull, genes_info, variant_t
                        Use_annotation_weights = Use_annotation_weights,
                        Annotation_name = Annotation_name,
                        use_SPA = use_SPA, SPA_filter = SPA_filter, SPA_filter_cutoff = SPA_filter_cutoff,
-                       rm_long = rm_long, rm_long_cutoff = rm_long_cutoff, verbose = verbose)
+                       rm_long = rm_long, rm_long_cutoff = rm_long_cutoff, extend_CGF = extend_CGF, verbose = verbose)
 
   } else if (categories == "dmissense") {
 
@@ -182,7 +190,7 @@ GeneCentricCoding = function(gene_name, genofile, objNull, genes_info, variant_t
                         Use_annotation_weights = Use_annotation_weights,
                         Annotation_name = Annotation_name,
                         use_SPA = use_SPA, SPA_filter = SPA_filter, SPA_filter_cutoff = SPA_filter_cutoff,
-                        rm_long = rm_long, rm_long_cutoff = rm_long_cutoff, verbose = verbose)
+                        rm_long = rm_long, rm_long_cutoff = rm_long_cutoff, extend_CGF = extend_CGF, verbose = verbose)
 
   }
 

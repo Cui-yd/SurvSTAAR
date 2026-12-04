@@ -68,6 +68,12 @@
 #' threshold (default = TRUE).
 #' @param SPA_filter_cutoff a numeric value specifying the threshold for recalculating
 #' P-values using the SPA method (default = 0.05).
+#' @param extend_CGF a logical value indicating whether to extend the empirical cumulant
+#' generating function (CGF) beyond its pre-computed range when the SPA root search fails for a
+#' variant or a burden in the set, which can happen when the set contains extremely rare variants.
+#' If FALSE, the functional category containing such variants is reported as NA (default = FALSE).
+#' If TRUE, a p-value is returned, but an extremely rare variant (e.g. the only ultra-rare variant in
+#' the category) can then dominate the set-based p-value and lead to false positives.
 #' @param rm_long a logical value indicating whether to remove the long masks
 #' during the analysis (default = TRUE).
 #' @param rm_long_cutoff a numeric value specifying the cutoff for the number of
@@ -93,9 +99,11 @@ GeneCentricNonCoding_preload = function(gene_name, genofile, objNull, variant_ty
                                         min_maf_cutoff = 0, combine_ultra_rare = TRUE, ultra_rare_mac_cutoff = 20,
                                         QC_label = "annotation/filter", Annotation_dir = "annotation/info/FunctionalAnnotation",
                                         Annotation_name_catalog, Use_annotation_weights = TRUE, Annotation_name = NULL,
-                                        use_SPA = NULL, SPA_filter = TRUE, SPA_filter_cutoff = 0.05,
+                                        use_SPA = NULL, SPA_filter = TRUE, SPA_filter_cutoff = 0.05, extend_CGF = FALSE,
                                         rm_long = TRUE, rm_long_cutoff = 5000, verbose = FALSE) {
 
+  variant_type = match.arg(variant_type)
+  categories = match.arg(categories)
 
   if (categories == "all") {
 
@@ -111,7 +119,7 @@ GeneCentricNonCoding_preload = function(gene_name, genofile, objNull, variant_ty
                                 Use_annotation_weights = Use_annotation_weights,
                                 Annotation_name = Annotation_name,
                                 use_SPA = use_SPA, SPA_filter = SPA_filter, SPA_filter_cutoff = SPA_filter_cutoff,
-                                rm_long = rm_long, rm_long_cutoff = rm_long_cutoff, verbose = verbose)
+                                rm_long = rm_long, rm_long_cutoff = rm_long_cutoff, extend_CGF = extend_CGF, verbose = verbose)
 
   } else if (categories == "downstream") {
 
@@ -123,7 +131,7 @@ GeneCentricNonCoding_preload = function(gene_name, genofile, objNull, variant_ty
                          Use_annotation_weights = Use_annotation_weights,
                          Annotation_name = Annotation_name,
                          use_SPA = use_SPA, SPA_filter = SPA_filter, SPA_filter_cutoff = SPA_filter_cutoff,
-                         rm_long = rm_long, rm_long_cutoff = rm_long_cutoff, verbose = verbose)
+                         rm_long = rm_long, rm_long_cutoff = rm_long_cutoff, extend_CGF = extend_CGF, verbose = verbose)
 
   } else if (categories == "upstream") {
 
@@ -135,7 +143,7 @@ GeneCentricNonCoding_preload = function(gene_name, genofile, objNull, variant_ty
                        Use_annotation_weights = Use_annotation_weights,
                        Annotation_name = Annotation_name,
                        use_SPA = use_SPA, SPA_filter = SPA_filter, SPA_filter_cutoff = SPA_filter_cutoff,
-                       rm_long = rm_long, rm_long_cutoff = rm_long_cutoff, verbose = verbose)
+                       rm_long = rm_long, rm_long_cutoff = rm_long_cutoff, extend_CGF = extend_CGF, verbose = verbose)
 
   } else if (categories == "UTR") {
 
@@ -147,7 +155,7 @@ GeneCentricNonCoding_preload = function(gene_name, genofile, objNull, variant_ty
                   Use_annotation_weights = Use_annotation_weights,
                   Annotation_name = Annotation_name,
                   use_SPA = use_SPA, SPA_filter = SPA_filter, SPA_filter_cutoff = SPA_filter_cutoff,
-                  rm_long = rm_long, rm_long_cutoff = rm_long_cutoff, verbose = verbose)
+                  rm_long = rm_long, rm_long_cutoff = rm_long_cutoff, extend_CGF = extend_CGF, verbose = verbose)
 
   } else if (categories == "promoter_CAGE") {
 
@@ -160,7 +168,7 @@ GeneCentricNonCoding_preload = function(gene_name, genofile, objNull, variant_ty
                                     Use_annotation_weights = Use_annotation_weights,
                                     Annotation_name = Annotation_name,
                                     use_SPA = use_SPA, SPA_filter = SPA_filter, SPA_filter_cutoff = SPA_filter_cutoff,
-                                    rm_long = rm_long, rm_long_cutoff = rm_long_cutoff, verbose = verbose)
+                                    rm_long = rm_long, rm_long_cutoff = rm_long_cutoff, extend_CGF = extend_CGF, verbose = verbose)
 
   } else if (categories == "promoter_DHS") {
 
@@ -173,7 +181,7 @@ GeneCentricNonCoding_preload = function(gene_name, genofile, objNull, variant_ty
                                    Use_annotation_weights = Use_annotation_weights,
                                    Annotation_name = Annotation_name,
                                    use_SPA = use_SPA, SPA_filter = SPA_filter, SPA_filter_cutoff = SPA_filter_cutoff,
-                                   rm_long = rm_long, rm_long_cutoff = rm_long_cutoff, verbose = verbose)
+                                   rm_long = rm_long, rm_long_cutoff = rm_long_cutoff, extend_CGF = extend_CGF, verbose = verbose)
 
   } else if (categories == "enhancer_CAGE") {
 
@@ -186,7 +194,7 @@ GeneCentricNonCoding_preload = function(gene_name, genofile, objNull, variant_ty
                                     Use_annotation_weights = Use_annotation_weights,
                                     Annotation_name = Annotation_name,
                                     use_SPA = use_SPA, SPA_filter = SPA_filter, SPA_filter_cutoff = SPA_filter_cutoff,
-                                    rm_long = rm_long, rm_long_cutoff = rm_long_cutoff, verbose = verbose)
+                                    rm_long = rm_long, rm_long_cutoff = rm_long_cutoff, extend_CGF = extend_CGF, verbose = verbose)
 
   } else if (categories == "enhancer_DHS") {
 
@@ -199,7 +207,7 @@ GeneCentricNonCoding_preload = function(gene_name, genofile, objNull, variant_ty
                                    Use_annotation_weights = Use_annotation_weights,
                                    Annotation_name = Annotation_name,
                                    use_SPA = use_SPA, SPA_filter = SPA_filter, SPA_filter_cutoff = SPA_filter_cutoff,
-                                   rm_long = rm_long, rm_long_cutoff = rm_long_cutoff, verbose = verbose)
+                                   rm_long = rm_long, rm_long_cutoff = rm_long_cutoff, extend_CGF = extend_CGF, verbose = verbose)
 
   }
 
